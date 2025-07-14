@@ -1,0 +1,65 @@
+//===- RH850TargetMachine.cpp - Define TargetMachine for RH850 -*- C++ -*-===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// Implements the info about RH850 target spec.
+//
+//===----------------------------------------------------------------------===//
+
+#include "RH850TargetMachine.h"
+#include "TargetInfo/RH850TargetInfo.h"
+#include "llvm/CodeGen/TargetLoweringObjectFileImpl.h"
+#include "llvm/CodeGen/TargetPassConfig.h"
+#include "llvm/MC/TargetRegistry.h"
+#include "llvm/Support/ErrorHandling.h"
+
+using namespace llvm;
+
+// Target registration boilerplate.
+extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850Target() {
+  RegisterTargetMachine<RH850TargetMachine> X(getTheRH850Target());
+}
+
+// TODO: Implement data layout.
+static std::string computeDataLayout(const Triple &TT) {
+  llvm_unreachable("computeDataLayout not yet implemented.");
+}
+
+// TODO: What do we need here?
+static Reloc::Model getEffectiveRelocModel(std::optional<Reloc::Model> RM) {
+  llvm_unreachable("getEffectiveRelocModel not yet implemented.");
+}
+
+RH850TargetMachine::RH850TargetMachine(const Target &T, const Triple &TT,
+                                       StringRef CPU, StringRef FS,
+                                       const TargetOptions &Options,
+                                       std::optional<Reloc::Model> RM,
+                                       std::optional<CodeModel::Model> CM,
+                                       CodeGenOptLevel OL, bool JIT)
+    : CodeGenTargetMachineImpl(T, computeDataLayout(TT), TT, CPU, FS, Options,
+                               getEffectiveRelocModel(RM),
+                               getEffectiveCodeModel(CM, CodeModel::Small), OL),
+      TLOF(std::make_unique<TargetLoweringObjectFileELF>()) {
+  initAsmInfo();
+}
+
+namespace {
+// RH850 Code Generator Pass Configuration Options.
+class RH850PassConfig : public TargetPassConfig {
+public:
+  RH850PassConfig(RH850TargetMachine &TM, PassManagerBase &PM)
+      : TargetPassConfig(TM, PM) {}
+
+  RH850TargetMachine &getRH850TargetMachine() const {
+    return getTM<RH850TargetMachine>();
+  }
+};
+} // namespace
+
+TargetPassConfig *RH850TargetMachine::createPassConfig(PassManagerBase &PM) {
+  return new RH850PassConfig(*this, PM);
+}
