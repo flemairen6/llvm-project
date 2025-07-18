@@ -1,5 +1,7 @@
 add_llvm_component_group(RH850)
 
+set(LLVM_TARGET_DEFINITIONS RH850.td)
+
 tablegen(LLVM RH850GenRegisterInfo.inc -gen-register-info)
 tablegen(LLVM RH850GenInstrInfo.inc -gen-instr-info)
 
