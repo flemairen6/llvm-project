@@ -1,0 +1,33 @@
+//===-- RH850InstrInfo.h - RH850 Instruction Information -------*- C++ -*-===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// RH850 implementation TargetInstrInfo.
+//
+//===----------------------------------------------------------------------===//
+
+#ifndef LLVM_LIB_TARGET_RH850_RH850INSTRINFO_H
+#define LLVM_LIB_TARGET_RH850_RH850INSTRINFO_H
+
+#include "RH850RegisterInfo.h"
+#include "llvm/CodeGen/TargetInstrInfo.h"
+
+#define GET_INSTRINFO_HEADER
+#include "RH850GenInstrInfo.inc"
+
+namespace llvm {
+
+class RH850InstrInfo : public RH850GenInstrInfo {
+  const RH850RegisterInfo RI;
+public:
+  RH850InstrInfo();
+  const RH850RegisterInfo &getRegisterInfo() const { return RI; }
+};
+
+} // namespace llvm
+
+#endif // LLVM_LIB_TARGET_RH850_RH850INSTRINFO_H

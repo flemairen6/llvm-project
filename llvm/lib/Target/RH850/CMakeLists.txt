@@ -1,10 +1,12 @@
 add_llvm_component_group(RH850)
 
 tablegen(LLVM RH850GenRegisterInfo.inc -gen-register-info)
+tablegen(LLVM RH850GenInstrInfo.inc -gen-instr-info)
 
 add_public_tablegen_target(RH850CommonTableGen)
 
 add_llvm_target(RH850CodeGen
+  RH850InstrInfo.cpp
   RH850RegisterInfo.cpp
   RH850TargetMachine.cpp
 
