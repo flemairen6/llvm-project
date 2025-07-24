@@ -1,4 +1,4 @@
-//===-- SPIRVInstrFormats.td - SPIR-V Instruction Formats --*- tablegen -*-===//
+//===-- RH850InstrFormats.td - RH850 Instruction format --*- tablegen -*-===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -17,4 +17,3 @@ class Op<bits<16> Opcode, dag outs, dag ins, string asmstr,
   let AsmString = asmstr;
   let Pattern = pattern;
 }
-
