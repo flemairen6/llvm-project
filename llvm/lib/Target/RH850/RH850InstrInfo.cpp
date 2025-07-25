@@ -12,6 +12,9 @@
 
 #include "RH850InstrInfo.h"
 
+// TODO move in MCDesc when created
+#define GET_INSTRINFO_MC_DESC
+
 #define GET_INSTRINFO_CTOR_DTOR
 #include "RH850GenInstrInfo.inc"
 

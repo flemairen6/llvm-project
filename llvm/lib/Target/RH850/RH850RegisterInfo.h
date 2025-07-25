@@ -16,17 +16,15 @@
 #include "llvm/CodeGen/TargetRegisterInfo.h"
 
 #define GET_REGINFO_HEADER
-#define GET_REGINFO_ENUM
 #include "RH850GenRegisterInfo.inc"
 
 namespace llvm {
 struct RH850RegisterInfo : public RH850GenRegisterInfo {
   RH850RegisterInfo();
   const MCPhysReg *getCalleeSavedRegs(const MachineFunction *MF) const override;
+  bool eliminateFrameIndex(llvm::MachineBasicBlock::iterator, int, unsigned int,
+                           llvm::RegScavenger *) const override;
   BitVector getReservedRegs(const MachineFunction &MF) const override;
-  bool eliminateFrameIndex(MachineBasicBlock::iterator MI, int SPAdj,
-                           unsigned FIOperandNum,
-                           RegScavenger *RS = nullptr) const override;
   Register getFrameRegister(const MachineFunction &MF) const override;
 };
 } // namespace llvm
