@@ -15,6 +15,7 @@
 #include "llvm/CodeGen/TargetLoweringObjectFileImpl.h"
 #include "llvm/CodeGen/TargetPassConfig.h"
 #include "llvm/MC/TargetRegistry.h"
+#include "llvm/Support/CodeGen.h"
 #include "llvm/Support/ErrorHandling.h"
 
 using namespace llvm;
@@ -34,12 +35,12 @@ static std::string computeDataLayout(const Triple &TT) {
   //   mul, mac and add for 32 bits
 
   // TODO: add native floats if copprocessor is available
-  return "e-p:32-n:16:32-i8:8:32-i16:16:32-i32:32:32-i64:64:64-i128:64:64";
+  return "e-p:32:32-n8:16:32-i8:8:32-i16:16:32-i32:32:32-i64:64:64-i128:64:64";
 }
 
 // TODO: What do we need here?
-static Reloc::Model getEffectiveRelocModel(std::optional<Reloc::Model> RM) {
-  llvm_unreachable("getEffectiveRelocModel not yet implemented.");
+inline static Reloc::Model getEffectiveRelocModel(std::optional<Reloc::Model> RM) {
+  return RM ? *RM : Reloc::Static;
 }
 
 RH850TargetMachine::RH850TargetMachine(const Target &T, const Triple &TT,

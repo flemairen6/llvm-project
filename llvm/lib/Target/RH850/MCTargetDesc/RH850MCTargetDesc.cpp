@@ -27,3 +27,25 @@
 
 #define GET_REGINFO_MC_DESC
 #include "RH850GenRegisterInfo.inc"
+
+using namespace llvm;
+
+static MCSubtargetInfo *createRH850SubtargetInfo(const Triple &TT,
+                                                 StringRef CPU, StringRef FS) {
+  return createRH850MCSubtargetInfoImpl(TT, CPU, /*TuneCPU*/ CPU, FS);
+}
+
+static MCInstrInfo *createRH850CInstrInfo() { return new MCInstrInfo(); }
+
+static MCRegisterInfo *createRH850CRegisterInfo(const Triple &Triple) {
+  auto regInfo = new MCRegisterInfo();
+  InitRH850MCRegisterInfo(regInfo, RH850::R3);
+  return regInfo;
+}
+
+extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850TargetMC() {
+  Target &RH850Target = getTheRH850Target();
+  TargetRegistry::RegisterMCSubtargetInfo(RH850Target, createRH850SubtargetInfo);
+  TargetRegistry::RegisterMCInstrInfo(RH850Target, createRH850CInstrInfo);
+  TargetRegistry::RegisterMCRegInfo(RH850Target, createRH850CRegisterInfo);
+}

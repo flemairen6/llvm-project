@@ -8,6 +8,9 @@ add_llvm_component_library(LLVMRH850Desc
   Support
   TargetParser
 
+  DEPENDS
+  RH850CommonTableGen
+
   ADD_TO_COMPONENT
   RH850
   )

@@ -21,7 +21,7 @@
 #include "RH850GenRegisterInfo.inc"
 using namespace llvm;
 
-RH850RegisterInfo::RH850RegisterInfo() : RH850GenRegisterInfo(RH850::PC) {}
+RH850RegisterInfo::RH850RegisterInfo() : RH850GenRegisterInfo(RH850::R3) {}
 
 const MCPhysReg *
 RH850RegisterInfo::getCalleeSavedRegs(const MachineFunction *MF) const {
