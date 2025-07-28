@@ -12,10 +12,13 @@
 
 #include "RH850MCTargetDesc.h"
 #include "TargetInfo/RH850TargetInfo.h"
+#include "llvm/MC/MCAsmInfo.h"
+#include "llvm/MC/MCAsmInfoELF.h"
 #include "llvm/MC/MCInstrAnalysis.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCSubtargetInfo.h"
+#include "llvm/MC/MCTargetOptions.h"
 #include "llvm/MC/TargetRegistry.h"
 
 #define GET_INSTRINFO_MC_DESC
@@ -43,9 +46,14 @@ static MCRegisterInfo *createRH850CRegisterInfo(const Triple &Triple) {
   return regInfo;
 }
 
+static MCAsmInfo *createRH850MCAsmInfo(const MCRegisterInfo &MRI, const Triple &TT, const MCTargetOptions &Options) {
+  return new MCAsmInfo;
+}
+
 extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850TargetMC() {
   Target &RH850Target = getTheRH850Target();
   TargetRegistry::RegisterMCSubtargetInfo(RH850Target, createRH850SubtargetInfo);
   TargetRegistry::RegisterMCInstrInfo(RH850Target, createRH850CInstrInfo);
   TargetRegistry::RegisterMCRegInfo(RH850Target, createRH850CRegisterInfo);
+  TargetRegistry::RegisterMCAsmInfo(RH850Target, createRH850MCAsmInfo);
 }
