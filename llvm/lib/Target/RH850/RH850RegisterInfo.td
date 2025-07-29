@@ -10,62 +10,66 @@
 //
 //===----------------------------------------------------------------------===//
 
+
 let Namespace = "RH850" in {
+class RH850GPRegister<bits<5> ID, list<string> alt = []> : Register<"r" #ID> {
+  let HWEncoding{4-0} = ID;
+  let AltNames = alt;
+}
+
 // Comments are verbatiom from Renesas doc
 
 // r0 Zero register Always retains 0
-def R0 : Register<"%r0">;
+def R0 : RH850GPRegister<0, ["zero"]>;
 
 // r1 Assembler reserved register Used as working register for generating addresses
-def R1 : Register<"%r1">;
+def R1 : RH850GPRegister<1>;
 
 // r2 Register for address and data variables (used when the real-time OS
 // used does not use this register)
-def R2 : Register<"%r2">;
+def R2 : RH850GPRegister<2, ["hp"]>;
 
 // r3 Stack pointer (SP) Used for generating a stack frame when a function is called
-def R3 : Register<"%r3">;
+def R3 : RH850GPRegister<3, ["sp"]>;
 
 // r4 Global pointer (GP) Used for accessing a global variable in the data area
-def R4 : Register<"%r4">;
+def R4 : RH850GPRegister<4, ["gp"]>;
 
 // r5 Text pointer (TP) Used as a register that indicates the start of the text area
 // (area where program code is placed)
-def R5 : Register<"%r5">;
+def R5 : RH850GPRegister<5, ["tp"]>;
 
 // r6 to r29 Register for addresses and data variables
-def R6 : Register<"%r6">;
-def R7 : Register<"%r7">;
-def R8 : Register<"%r8">;
-def R9 : Register<"%r9">;
-def R10 : Register<"%r10">;
-def R11 : Register<"%r11">;
-def R12 : Register<"%r12">;
-def R13 : Register<"%r13">;
-def R14 : Register<"%r14">;
-def R15 : Register<"%r15">;
-def R16 : Register<"%r16">;
-def R17 : Register<"%r17">;
-def R18 : Register<"%r18">;
-def R19 : Register<"%r19">;
-def R20 : Register<"%r20">;
-def R21 : Register<"%r21">;
-def R22 : Register<"%r22">;
-def R23 : Register<"%r23">;
-def R24 : Register<"%r24">;
-def R25 : Register<"%r25">;
-def R26 : Register<"%r26">;
-def R27 : Register<"%r27">;
-def R28 : Register<"%r28">;
-def R29 : Register<"%r29">;
+def R6 : RH850GPRegister<6>;
+def R7 : RH850GPRegister<7>;
+def R8 : RH850GPRegister<8>;
+def R9 : RH850GPRegister<9>;
+def R10 : RH850GPRegister<10>;
+def R11 : RH850GPRegister<11>;
+def R12 : RH850GPRegister<12>;
+def R13 : RH850GPRegister<13>;
+def R14 : RH850GPRegister<14>;
+def R15 : RH850GPRegister<15>;
+def R16 : RH850GPRegister<16>;
+def R17 : RH850GPRegister<17>;
+def R18 : RH850GPRegister<18>;
+def R19 : RH850GPRegister<19>;
+def R20 : RH850GPRegister<20>;
+def R21 : RH850GPRegister<21>;
+def R22 : RH850GPRegister<22>;
+def R23 : RH850GPRegister<23>;
+def R24 : RH850GPRegister<24>;
+def R25 : RH850GPRegister<25>;
+def R26 : RH850GPRegister<26>;
+def R27 : RH850GPRegister<27>;
+def R28 : RH850GPRegister<28>;
+def R29 : RH850GPRegister<29>;
 
 // r30 Element pointer (EP) Used as a base pointer for generating addresses when accessing memory
-def R30 : Register<"%r30">;
+def R30 : RH850GPRegister<30, ["ep"]>;
 
 // r31 Link pointer (LP) Used when the compiler calls a function
-def R31 : Register<"%r31">;
-
-def PC : Register<"%pc">;
+def R31 : RH850GPRegister<31, ["lp"]>;
 
 def I32 : RegisterClass<"RH850", [i32], 32, (add
   R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16,

@@ -16,20 +16,32 @@
 
 #include "llvm/ADT/BitVector.h"
 #include "llvm/CodeGen/MachineFunction.h"
+#include "llvm/CodeGen/Register.h"
+#include "llvm/MC/MCRegister.h"
 
 #define GET_REGINFO_TARGET_DESC
 #include "RH850GenRegisterInfo.inc"
+
+#include <array>
+
 using namespace llvm;
 
 RH850RegisterInfo::RH850RegisterInfo() : RH850GenRegisterInfo(RH850::R3) {}
 
 const MCPhysReg *
 RH850RegisterInfo::getCalleeSavedRegs(const MachineFunction *MF) const {
-  llvm_unreachable("getCalleeSavedRegs not yet implemented!");
+  static const std::array<MCPhysReg, 13> CalleeSaved{
+      RH850::R20, RH850::R21, RH850::R22, RH850::R23, RH850::R24,
+      RH850::R25, RH850::R26, RH850::R27, RH850::R28, RH850::R29,
+      RH850::R30, RH850::R31, 0};
+  return CalleeSaved.data();
 }
 
 BitVector RH850RegisterInfo::getReservedRegs(const MachineFunction &MF) const {
-  llvm_unreachable("getReservedRegs not yet implemented!");
+  constexpr uint32_t ReservedMask{RH850::R0 | RH850::R3 | RH850::R30};
+  BitVector Result;
+  Result.setBitsInMask(&ReservedMask, 1);
+  return Result;
 }
 
 Register RH850RegisterInfo::getFrameRegister(const MachineFunction &MF) const {

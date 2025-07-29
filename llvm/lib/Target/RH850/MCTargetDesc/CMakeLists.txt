@@ -1,4 +1,6 @@
 add_llvm_component_library(LLVMRH850Desc
+  RH850InstrPrinter.cpp
+  RH850MCCodeEmitter.cpp
   RH850MCTargetDesc.cpp
 
   LINK_COMPONENTS

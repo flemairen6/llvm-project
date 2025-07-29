@@ -12,7 +12,4 @@
 
 include "RH850InstrFormats.td"
 
-// FIXME: This is a dummy instruction just to get the backend building, stolen
-// from the SPIR-V backend. Delete it and replace it with something real.
-class SimpleOp<string name, bits<16> opCode>: Op<opCode, (outs), (ins), name>;
-def OpNop: SimpleOp<"OpNop", 0>;
+def And : BitwiseLogicOp<"and", 0b001010>;
