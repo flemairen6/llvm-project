@@ -152,12 +152,7 @@ public:
 bool RH850AsmParser::validateInstruction(MCInst &Inst,
                                          OperandVector &Operands) {
   unsigned Opcode = Inst.getOpcode();
-  if (Opcode == RH850::And) {
-    // TODO Based on how we can represenbt the constraint that
-    // outside register is reg 2, add some validation.
-    return false;
-  }
-  return true;
+  return false;
 }
 
 /// Looks at a token type and creates the relevant operand from this

@@ -13,3 +13,5 @@
 include "RH850InstrFormats.td"
 
 def And : BitwiseLogicOp<"and", 0b001010>;
+def Or : BitwiseLogicOp<"or", 0b001000>;
+def Xor : BitwiseLogicOp<"xor", 0b001001>;
