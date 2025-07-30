@@ -11,7 +11,6 @@ class RH850Instruction : Instruction {
   let DecoderNamespace = "RH850";
 }
 
-// TODO: Constrain the fact that dst should be equal to src1
 class BitwiseLogicOp<string mnemonic, bits<6> encoding> : RH850Instruction {
   let OutOperandList = (outs I32: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
@@ -22,4 +21,5 @@ class BitwiseLogicOp<string mnemonic, bits<6> encoding> : RH850Instruction {
   let Inst{15-11} = src1;
   let Inst{10-5} = encoding;
   let Inst{4-0} = src0;
+  let Constraints = "$dst = $src1";
 }

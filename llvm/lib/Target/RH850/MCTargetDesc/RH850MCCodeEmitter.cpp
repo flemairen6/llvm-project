@@ -58,4 +58,9 @@ public:
 };
 } // end anonymous namespace
 
+MCCodeEmitter *llvm::createRH850MCCodeEmitter(const MCInstrInfo &II,
+                                                 MCContext &Ctx) {
+  return new RH850MCCodeEmitter(II, Ctx);
+}
+
 #include "RH850GenMCCodeEmitter.inc"

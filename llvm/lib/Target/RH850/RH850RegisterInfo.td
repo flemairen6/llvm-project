@@ -10,8 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-
 let Namespace = "RH850" in {
+
 class RH850GPRegister<bits<5> ID, list<string> alt = []> : Register<"r" #ID> {
   let HWEncoding{4-0} = ID;
   let AltNames = alt;

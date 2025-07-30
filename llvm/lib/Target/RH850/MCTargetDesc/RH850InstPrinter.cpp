@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-#include "RH850InstrPrinter.h"
+#include "RH850InstPrinter.h"
 
 #include "llvm/MC/MCInst.h"
 #include "llvm/Support/ErrorHandling.h"
@@ -28,8 +28,10 @@ void RH850InstPrinter::printInst(const MCInst *MI, uint64_t Address, StringRef A
 
 void RH850InstPrinter::printOperand(const MCInst *MI, unsigned OpNo, raw_ostream &O) {
   const MCOperand &Op = MI->getOperand(OpNo);
-  if (Op.isReg())
+  if (Op.isReg()) {
     O << getRegisterName(Op.getReg());
+    return;
+  }
   llvm_unreachable("Printing  non register operand is not yet implemented.");
 }
 #define PRINT_ALIAS_INSTR

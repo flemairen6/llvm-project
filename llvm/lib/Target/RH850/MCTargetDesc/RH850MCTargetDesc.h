@@ -13,6 +13,9 @@
 #ifndef LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850MCTARGETDESC_H
 #define LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850MCTARGETDESC_H
 
+#include "llvm/MC/MCCodeEmitter.h"
+#include "llvm/MC/MCContext.h"
+#include "llvm/MC/MCInstrInfo.h"
 #include "llvm/Support/DataTypes.h"
 #include <cassert>
 #include <memory>
@@ -31,11 +34,19 @@
 #define GET_SUBTARGETINFO_ENUM
 #include "RH850GenSubtargetInfo.inc"
 
-namespace llvm::RH850 {
+namespace llvm {
+class MCCodeEmitter;
+class MCInstrInfo;
+class MCContext;
+
+MCCodeEmitter *createRH850MCCodeEmitter(const MCInstrInfo &MCII,
+                                        MCContext &Ctx);
+namespace RH850 {
 inline unsigned getIDFromRegister(unsigned Reg) {
   assert(Reg & (1U << 31));
   return Reg & ~(1U << 31);
 }
-} // namespace llvm::RH850
+} // namespace RH850
+} // namespace llvm
 
 #endif // LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850MCTARGETDESC_H

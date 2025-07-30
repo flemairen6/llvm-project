@@ -11,7 +11,9 @@
 //===----------------------------------------------------------------------===//
 
 #include "RH850MCTargetDesc.h"
+#include "RH850InstPrinter.h"
 #include "TargetInfo/RH850TargetInfo.h"
+
 #include "llvm/MC/MCAsmInfo.h"
 #include "llvm/MC/MCAsmInfoELF.h"
 #include "llvm/MC/MCInstrAnalysis.h"
@@ -46,14 +48,28 @@ static MCRegisterInfo *createRH850CRegisterInfo(const Triple &Triple) {
   return regInfo;
 }
 
-static MCAsmInfo *createRH850MCAsmInfo(const MCRegisterInfo &MRI, const Triple &TT, const MCTargetOptions &Options) {
+static MCAsmInfo *createRH850MCAsmInfo(const MCRegisterInfo &MRI,
+                                       const Triple &TT,
+                                       const MCTargetOptions &Options) {
   return new MCAsmInfo;
+}
+
+static MCInstPrinter *createRH850InstPrinter(const Triple &T,
+                                             unsigned SyntaxVariant,
+                                             const MCAsmInfo &MAI,
+                                             const MCInstrInfo &MII,
+                                             const MCRegisterInfo &MRI) {
+  return new RH850InstPrinter{MAI, MII, MRI};
 }
 
 extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850TargetMC() {
   Target &RH850Target = getTheRH850Target();
-  TargetRegistry::RegisterMCSubtargetInfo(RH850Target, createRH850SubtargetInfo);
+  TargetRegistry::RegisterMCSubtargetInfo(RH850Target,
+                                          createRH850SubtargetInfo);
   TargetRegistry::RegisterMCInstrInfo(RH850Target, createRH850CInstrInfo);
   TargetRegistry::RegisterMCRegInfo(RH850Target, createRH850CRegisterInfo);
   TargetRegistry::RegisterMCAsmInfo(RH850Target, createRH850MCAsmInfo);
+  TargetRegistry::RegisterMCInstPrinter(RH850Target,
+                                        createRH850InstPrinter);
+  TargetRegistry::RegisterMCCodeEmitter(RH850Target, createRH850MCCodeEmitter);
 }

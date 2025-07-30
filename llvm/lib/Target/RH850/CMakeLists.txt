@@ -6,8 +6,8 @@ tablegen(LLVM RH850GenInstrInfo.inc -gen-instr-info)
 tablegen(LLVM RH850GenRegisterInfo.inc -gen-register-info)
 tablegen(LLVM RH850GenSubtargetInfo.inc -gen-subtarget)
 tablegen(LLVM RH850GenMCCodeEmitter.inc -gen-emitter)
-tablegen(LLVM RH850GenASMWriter.inc -gen-asm-writer)
-tablegen(LLVM RH850GenASMMatcher.inc -gen-asm-matcher)
+tablegen(LLVM RH850GenAsmWriter.inc -gen-asm-writer)
+tablegen(LLVM RH850GenAsmMatcher.inc -gen-asm-matcher)
 
 add_public_tablegen_target(RH850CommonTableGen)
 
@@ -30,5 +30,6 @@ add_llvm_target(RH850CodeGen
   RH850
   )
 
+add_subdirectory(AsmParser)
 add_subdirectory(MCTargetDesc)
 add_subdirectory(TargetInfo)

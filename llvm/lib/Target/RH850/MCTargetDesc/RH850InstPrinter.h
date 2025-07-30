@@ -1,4 +1,4 @@
-//===-- RH850InstrPrinter.h - RH850 Instruction Printer --------*- C++ -*--===//
+//===-- RH850InstPrinter.h - RH850 Instruction Printer ---------*- C++ -*--===//
 //
 // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
 // See https://llvm.org/LICENSE.txt for license information.
@@ -10,8 +10,8 @@
 //
 //===----------------------------------------------------------------------===//
 
-#ifndef LLVM_LIB_TARGET_RH850_INSTPRINTER_RH850INSTPRINTER_H
-#define LLVM_LIB_TARGET_RH850_INSTPRINTER_RH850INSTPRINTER_H
+#ifndef LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850INSTPRINTER_H
+#define LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850INSTPRINTER_H
 
 #include "llvm/MC/MCInstPrinter.h"
 
@@ -32,4 +32,4 @@ public:
 };
 } // namespace llvm
 
-#endif // LLVM_LIB_TARGET_RH850_INSTPRINTER_RH850INSTPRINTER_H
+#endif // LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850INSTPRINTER_H
