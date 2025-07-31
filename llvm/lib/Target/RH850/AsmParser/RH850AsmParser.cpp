@@ -12,13 +12,14 @@
 
 #include "llvm/MC/MCAsmMacro.h"
 #include "llvm/MC/MCInstrInfo.h"
-#include "llvm/MC/MCStreamer.h"
-#include "llvm/MC/MCSubtargetInfo.h"
+#include "llvm/MC/MCParser/AsmLexer.h"
 #include "llvm/MC/MCParser/MCAsmParser.h"
 #include "llvm/MC/MCParser/MCAsmParserExtension.h"
 #include "llvm/MC/MCParser/MCParsedAsmOperand.h"
 #include "llvm/MC/MCParser/MCTargetAsmParser.h"
 #include "llvm/MC/MCRegister.h"
+#include "llvm/MC/MCStreamer.h"
+#include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/ErrorHandling.h"
 #include "llvm/Support/SMLoc.h"
@@ -39,7 +40,9 @@ private:
 
   struct Mem {};
 
-  struct Immediate {};
+  struct Immediate {
+    int32_t value;
+  };
 
   using content_t = std::variant<MCRegister, Token, Mem, Immediate>;
 
@@ -58,6 +61,8 @@ private:
 
 public:
   MCRegister getReg() const override { return get<MCRegister>(OpPayload); }
+
+  int64_t getImm() const { return get<Immediate>(OpPayload).value; }
 
   std::string_view getToken() const { return get<Token>(OpPayload).value; }
 
@@ -86,6 +91,16 @@ public:
   void addRegOperands(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createReg(getReg()));
+  }
+
+  void addImmOperands(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getImm()));
+  }
+
+  static std::unique_ptr<RH850Operand> createImm(int32_t value, SMLoc S,
+                                                 SMLoc E) {
+    return std::make_unique<RH850Operand>(Immediate{value}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createToken(StringRef Str, SMLoc S) {
@@ -159,27 +174,40 @@ bool RH850AsmParser::validateInstruction(MCInst &Inst,
 /// information, adding to Operands. If operand was parsed, returns false, else
 /// true.
 bool RH850AsmParser::parseOperand(OperandVector &Operands, StringRef Mnemonic) {
+  using int32_limits = std::numeric_limits<int32_t>;
   // Attempt to parse token as a register.
   auto &Lexer = getLexer();
 
-  if (!Lexer.is(AsmToken::Identifier)) {
-    Error(getLoc(), "unknown operand");
-    return false;
-  }
-
   SMLoc S = getLoc();
   auto Token = Lexer.getTok();
-  auto Identifier = Token.getIdentifier();
-  MCRegister Reg = MatchRegisterName(Identifier);
-  if (!Reg) {
-    Error(getLoc(), "Invalid register identifier");
-    return true;
-  }
-
   SMLoc E = Token.getEndLoc();
-  Lexer.Lex();
-  Operands.push_back(RH850Operand::createReg(Reg, S, E));
 
+  switch (Lexer.getKind()) {
+  default:
+    Error(S, "unknown operand");
+    return true;
+  case AsmToken::TokenKind::Identifier: {
+    auto Identifier = Token.getIdentifier();
+    MCRegister Reg = MatchRegisterName(Identifier);
+    if (!Reg) {
+      Error(S, "Invalid register identifier");
+      return true;
+    }
+    Operands.push_back(RH850Operand::createReg(Reg, S, E));
+    break;
+  }
+  case AsmToken::TokenKind::Integer: {
+    int64_t val = Token.getIntVal();
+    if (val < int32_limits::min() || val > int32_limits::max()) {
+      Error(S, "Int is two large to fit on 32 bits");
+      return true;
+    }
+    Operands.push_back(
+        RH850Operand::createImm(static_cast<int32_t>(val), S, E));
+    break;
+  }
+  }
+  Lexer.Lex();
   return false;
 }
 
@@ -226,8 +254,9 @@ bool RH850AsmParser::parseInstruction(ParseInstructionInfo &Info,
   return false;
 }
 
-bool RH850AsmParser::processInstruction(MCInst &Inst, SMLoc IDLoc, OperandVector &Operands,
-                          MCStreamer &Out) {
+bool RH850AsmParser::processInstruction(MCInst &Inst, SMLoc IDLoc,
+                                        OperandVector &Operands,
+                                        MCStreamer &Out) {
   Inst.setLoc(IDLoc);
   Out.emitInstruction(Inst, getSTI());
   return false;

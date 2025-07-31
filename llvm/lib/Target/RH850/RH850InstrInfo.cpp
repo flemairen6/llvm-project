@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "RH850InstrInfo.h"
+#include "MCTargetDesc/RH850MCTargetDesc.h"
 
 // TODO move in MC
 #define GET_INSTRINFO_MC_DESC

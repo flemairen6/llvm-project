@@ -12,6 +12,7 @@
 
 include "RH850InstrFormats.td"
 
-def And : BitwiseLogicOp<"and", 0b001010>;
-def Or : BitwiseLogicOp<"or", 0b001000>;
-def Xor : BitwiseLogicOp<"xor", 0b001001>;
+defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010>;
+def And : BinaryRegRegOp<"and", 0b001010>;
+def Or : BinaryRegRegOp<"or", 0b001000>;
+def Xor : BinaryRegRegOp<"xor", 0b001001>;

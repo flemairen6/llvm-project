@@ -32,7 +32,11 @@ void RH850InstPrinter::printOperand(const MCInst *MI, unsigned OpNo, raw_ostream
     O << getRegisterName(Op.getReg());
     return;
   }
-  llvm_unreachable("Printing  non register operand is not yet implemented.");
+  if (Op.isImm()) {
+    O << Op.getImm();
+    return;
+  }
+  llvm_unreachable("Printing this kind of operand is not yet implemented.");
 }
 #define PRINT_ALIAS_INSTR
-#include "RH850GenASMWriter.inc"
+#include "RH850GenAsmWriter.inc"
