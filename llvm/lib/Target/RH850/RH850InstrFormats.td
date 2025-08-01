@@ -22,6 +22,7 @@ def i32_5bitsImmediate : Operand<i32> {
 }
 }
 
+// Format I in the official documentation
 class RegRegInstr : RH850Instruction {
   bits<16> Inst;
   bits<6> opCode;
@@ -32,6 +33,7 @@ class RegRegInstr : RH850Instruction {
   let Inst{4-0} = reg0;
 }
 
+// Format II in the official documentation
 class ImmRegInstr : RH850Instruction {
   bits<16> Inst;
   bits<6> opCode;
@@ -40,6 +42,209 @@ class ImmRegInstr : RH850Instruction {
   let Inst{15-11} = reg;
   let Inst{10-5} = opCode;
   let Inst{4-0} = imm;
+}
+
+// Format III in the official documentation
+class CondBranchInstr : RH850Instruction {
+  bits<16> Inst;
+  bits<4> opCode;
+  bits<5> disp0;
+  bits<3> disp1;
+  bits<4> cond;
+  let Inst{15-11} = disp0;
+  let Inst{10-7} = opCode;
+  let Inst{6-4} = disp1;
+  let Inst{3-0} = cond;
+}
+
+// Format IV in the official documentation
+class LoadStore16bitsInstr : RH850Instruction {
+  bits<16> Inst;
+  bits<4> opCode;
+  bits<5> reg;
+  bits<7> disp;
+  bits<1> subOpCode;
+  let Inst{15-11} = reg;
+  let Inst{10-7} = opCode;
+  let Inst{6-0} = disp;
+  let disp{0} = subOpCode;
+}
+
+// Format IV option 2 in the official documentation
+class LoadStoreLongOpCodeInstr : RH850Instruction {
+  bits<16> Inst;
+  bits<7> opCode;
+  bits<5> reg;
+  bits<4> disp;
+  let Inst{15-11} = reg;
+  let Inst{10-4} = opCode;
+  let Inst{3-0} = disp;
+}
+
+// Format V in the official documentation
+class JumpInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<5> opCode;
+  bits<5> reg;
+  bits<22> disp;
+  let Inst{31-27} = reg;
+  let Inst{26-22} = opCode;
+  let Inst{21-0} = disp;
+}
+
+// Format VI in the official documentation
+class ThreeOperandInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> reg1;
+  bits<5> reg0;
+  bits<16> imm;
+  let Inst{31-27} = reg1;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = reg0;
+  let Inst{15-0} = imm;
+}
+
+// Format VII in the official documentation
+class LoadStore32BitsInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> reg1;
+  bits<5> reg0;
+  bits<16> disp;
+  bits<1> subOpCode;
+  let Inst{31-27} = reg1;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = reg0;
+  let Inst{15-0} = disp;
+  let disp{0} = subOpCode;
+}
+
+// Format VIII in the official documentation
+class BitManipulationInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> reg;
+  bits<16> disp;
+  bits<2> subOpCode;
+  bits<3> bitSpec;
+  let Inst{31-30} = subOpCode;
+  let Inst{29-27} = bitSpec;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = reg;
+  let Inst{15-0} = disp;
+}
+
+// Format IX in the official documentation
+class ExtRegInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> reg0;
+  bits<5> reg1;
+  bits<15> subOpCode;
+  let Inst{31-27} = reg1;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = reg0;
+  let Inst{15-1} = subOpCode;
+  let Inst{0} = 0;
+}
+
+// Format X in the official documentation
+class ExtImmInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> subOpCode0;
+  bits<5> subOpCode1;
+  bits<15> subOpCode2;
+  let Inst{31-27} = subOpCode0;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = subOpCode1;
+  let Inst{15-1} = subOpCode2;
+  let Inst{0} = 0;
+}
+
+
+// Format XI in the official documentation
+class ThreeRegInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<10> subOpCode;
+  bits<5> reg2;
+  bits<5> reg1;
+  bits<5> reg0;
+  let Inst{31-27} = reg1;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = reg0;
+  let Inst{15-11} = reg2;
+  let Inst{10-1} = subOpCode;
+  let Inst{0} = 0;
+}
+
+// Format XII in the official documentation
+class ExtSubOpcodeInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<6> opCode;
+  bits<5> subOpCode0;
+  bits<10> subOpCode1;
+  bits<5> reg1;
+  bits<5> reg0;
+  let Inst{31-27} = reg0;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = subOpCode0;
+  let Inst{15-11} = reg1;
+  let Inst{10-1} = subOpCode1;
+  let Inst{0} = 0;
+}
+
+// Format XIII in the official documentation
+class StackInstr : RH850Instruction {
+  bits<32> Inst;
+  bits<5> opCode;
+  bits<5> imm;
+  bits<12> regList;
+  bits<5> subOpCode;
+  bits<5> reg;
+  let Inst{31-27} = subOpCode;
+  let Inst{26-22} = opCode;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = regList;
+  let Inst{4-0} = reg;
+}
+
+// Format XIV in the official documentation
+class LoadStore48BitsInstr : RH850Instruction {
+  bits<48> Inst;
+  bits<6> opCode;
+  bits<12> regList;
+  bits<7> dispLow;
+  bits<16> dispHigh;
+  bits<4> subOpCode1;
+  bits<5> subOpCode0;
+  bits<5> reg0;
+  bits<5> reg1;
+  let Inst{47-43} = subOpCode0;
+  let Inst{42-37} = opCode;
+  let Inst{36-32} = reg0;
+  let Inst{31-27} = reg1;
+  let Inst{26-20} = dispLow;
+  let Inst{19-16} = subOpCode1;
+  let Inst{15-0} = dispHigh;
+}
+
+// Unofficial Format XV inferred from documentation
+// 48Bits instruction for jumps.
+class Jump48BitsInstr : RH850Instruction {
+  bits<48> Inst;
+  bits<6> opCode;
+  bits<16> dispHigh;
+  bits<16> dispLow;
+  bits<5> reg0;
+  bits<5> reg1;
+  let Inst{47-43} = reg0;
+  let Inst{42-37} = opCode;
+  let Inst{36-32} = reg1;
+  let Inst{31-16} = dispLow;
+  let Inst{15-0} = dispHigh;
 }
 
 class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
