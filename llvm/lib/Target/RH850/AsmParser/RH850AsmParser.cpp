@@ -22,6 +22,7 @@
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/ErrorHandling.h"
+#include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/SMLoc.h"
 
 #include <cassert>
@@ -33,15 +34,25 @@ using namespace llvm;
 
 namespace {
 class RH850Operand : public MCParsedAsmOperand {
+public:
+  enum struct ImmediateType : uint8_t { Imm5Bits = 5, Imm16Bits = 16 };
+
 private:
   struct Token {
-    std::string value;
+    std::string Value;
   };
 
   struct Mem {};
 
   struct Immediate {
-    int32_t value;
+    int32_t Value;
+    ImmediateType Type;
+
+    Immediate(int32_t V, ImmediateType T) : Value{V}, Type{T} {
+      int64_t limits = uint32_t{1} << (static_cast<uint8_t>(T) - 1);
+      assert(V >= -limits && V < limits &&
+             "Value doesn't fit on immediate of this type");
+    }
   };
 
   using content_t = std::variant<MCRegister, Token, Mem, Immediate>;
@@ -59,12 +70,16 @@ private:
     llvm_unreachable("printer not yet implemented");
   }
 
+  inline void addImmOperand(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getImm()));
+  }
 public:
   MCRegister getReg() const override { return get<MCRegister>(OpPayload); }
 
-  int64_t getImm() const { return get<Immediate>(OpPayload).value; }
+  int64_t getImm() const { return get<Immediate>(OpPayload).Value; }
 
-  std::string_view getToken() const { return get<Token>(OpPayload).value; }
+  std::string_view getToken() const { return get<Token>(OpPayload).Value; }
 
   RH850Operand(content_t Payload, SMLoc StartLoc, SMLoc EndLoc)
       : MCParsedAsmOperand{}, OpPayload{Payload}, StartLoc{StartLoc},
@@ -77,6 +92,18 @@ public:
   bool isMem() const override { return isStoredType<Mem>(); }
 
   bool isImm() const override { return isStoredType<Immediate>(); }
+
+  inline bool isImmOfKind(ImmediateType Type) const {
+    return isImm() && get<Immediate>(OpPayload).Type == Type;
+  }
+
+  bool isImm5BitsI32() const {
+    return isImmOfKind(ImmediateType::Imm5Bits);
+  }
+
+  bool isImm16BitsI32() const {
+    return isImmOfKind(ImmediateType::Imm16Bits);
+  }
 
   SMLoc getEndLoc() const override { return EndLoc; }
 
@@ -93,14 +120,17 @@ public:
     Inst.addOperand(MCOperand::createReg(getReg()));
   }
 
-  void addImmOperands(MCInst &Inst, unsigned N) const {
-    assert(N == 1 && "Invalid number of operands!");
-    Inst.addOperand(MCOperand::createImm(getImm()));
+  void addImm5BitsI32Operands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
   }
 
-  static std::unique_ptr<RH850Operand> createImm(int32_t value, SMLoc S,
+  void addImm16BitsI32Operands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
+  }
+
+  static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type, SMLoc S,
                                                  SMLoc E) {
-    return std::make_unique<RH850Operand>(Immediate{value}, S, E);
+    return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createToken(StringRef Str, SMLoc S) {
@@ -126,6 +156,9 @@ class RH850AsmParser : public MCTargetAsmParser {
 
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
                                SMLoc &EndLoc) override;
+
+  template< size_t ImmSizeInBits>
+  inline ParseStatus tryParseImmXBits32(OperandVector &Operands);
 
   bool parseInstruction(ParseInstructionInfo &, StringRef, SMLoc,
                         OperandVector &) override;
@@ -166,7 +199,6 @@ public:
 
 bool RH850AsmParser::validateInstruction(MCInst &Inst,
                                          OperandVector &Operands) {
-  unsigned Opcode = Inst.getOpcode();
   return false;
 }
 
@@ -174,8 +206,15 @@ bool RH850AsmParser::validateInstruction(MCInst &Inst,
 /// information, adding to Operands. If operand was parsed, returns false, else
 /// true.
 bool RH850AsmParser::parseOperand(OperandVector &Operands, StringRef Mnemonic) {
-  using int32_limits = std::numeric_limits<int32_t>;
-  // Attempt to parse token as a register.
+  // Check if the current operand has a custom associated parser, if so, try to
+  // custom parse the operand, or fallback to the general approach.
+  ParseStatus Result =
+      MatchOperandParserImpl(Operands, Mnemonic, /*ParseForAllFeatures=*/true);
+  if (Result.isSuccess())
+    return false;
+  if (Result.isFailure())
+    return true;
+
   auto &Lexer = getLexer();
 
   SMLoc S = getLoc();
@@ -196,16 +235,6 @@ bool RH850AsmParser::parseOperand(OperandVector &Operands, StringRef Mnemonic) {
     Operands.push_back(RH850Operand::createReg(Reg, S, E));
     break;
   }
-  case AsmToken::TokenKind::Integer: {
-    int64_t val = Token.getIntVal();
-    if (val < int32_limits::min() || val > int32_limits::max()) {
-      Error(S, "Int is two large to fit on 32 bits");
-      return true;
-    }
-    Operands.push_back(
-        RH850Operand::createImm(static_cast<int32_t>(val), S, E));
-    break;
-  }
   }
   Lexer.Lex();
   return false;
@@ -223,6 +252,41 @@ ParseStatus RH850AsmParser::tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
     return ParseStatus::NoMatch;
 
   getParser().Lex(); // Eat identifier token.
+  return ParseStatus::Success;
+}
+
+template <size_t ImmSizeInBits>
+ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
+  static_assert(ImmSizeInBits <= 32 &&
+                "Immediate size should be narrower than 32 bits");
+  MCAsmLexer & Lexer = getLexer();
+  auto StartTok = Lexer.getTok();
+  bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
+  if (isNegValue) {
+    Lexer.Lex();
+  }
+  auto IntTok = Lexer.getTok();
+  if (IntTok.isNot(AsmToken::TokenKind::Integer)) {
+    if (isNegValue)
+      Lexer.UnLex(StartTok);
+    return ParseStatus::NoMatch;
+  }
+  int64_t ParsedValue = IntTok.getIntVal();
+  constexpr auto limit = int64_t{1} << (ImmSizeInBits - 1);
+  if (isNegValue)
+    ParsedValue *= -1;
+  if (ParsedValue >= limit || ParsedValue < -limit) {
+    Error(
+        StartTok.getLoc(),
+        llvm::formatv("integer value doesn't fit on {} bits", ImmSizeInBits));
+    if (isNegValue)
+      Lexer.UnLex(StartTok);
+    return ParseStatus::Failure;
+  }
+  Operands.push_back(RH850Operand::createImm(
+      ParsedValue, static_cast<RH850Operand::ImmediateType>(ImmSizeInBits),
+      StartTok.getLoc(), IntTok.getEndLoc()));
+  Lexer.Lex();
   return ParseStatus::Success;
 }
 

@@ -11,13 +11,37 @@ class RH850Instruction : Instruction {
   let DecoderNamespace = "RH850";
 }
 
+def Imm5BitsI32 : AsmOperandClass {
+  let Name = "Imm5BitsI32";
+  let ParserMethod = "tryParseImmXBits32<5>";
+  let SuperClasses = [ImmAsmOperand];
+}
+
+def Imm16BitsI32 : AsmOperandClass {
+  let Name = "Imm16BitsI32";
+  let ParserMethod = "tryParseImmXBits32<16>";
+  let SuperClasses = [ImmAsmOperand];
+}
 
 let OperandType = "OPERAND_IMMEDIATE" in {
 def i32_5bitsImmediate : Operand<i32> {
+  let ParserMatchClass = Imm5BitsI32;
   // Immediate is stored on 5 bits
   let MCOperandPredicate = [{
-    int64_t value = getImm();
+    if (!MCOp.isImm())
+      return false;
+    int64_t value = MCOp.getImm();
     return (value >= -16) && (value < 16);
+  }];
+}
+
+def i32_16bitsImmediate : Operand<i32> {
+  let ParserMatchClass = Imm16BitsI32;
+  let MCOperandPredicate = [{
+    if (!MCOp.isImm())
+      return false;
+    int64_t value = MCOp.getImm();
+    return (value >= -65536 ) && (value < 65536);
   }];
 }
 }
@@ -93,7 +117,7 @@ class JumpInstr : RH850Instruction {
 }
 
 // Format VI in the official documentation
-class ThreeOperandInstr : RH850Instruction {
+class ThreeOpInstr : RH850Instruction {
   bits<32> Inst;
   bits<6> opCode;
   bits<5> reg1;
@@ -248,7 +272,7 @@ class Jump48BitsInstr : RH850Instruction {
 }
 
 class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
-  let OutOperandList = (outs I32: $dst);
+  let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
   let AsmString = !strconcat(mnemonic, " $src0, $src1");
   bits<5> src0;
@@ -260,7 +284,7 @@ class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
 }
 
 class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
-  let OutOperandList = (outs I32: $dst);
+  let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins i32_5bitsImmediate:$srcImm, I32:$srcReg);
   let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg");
   bits<5> srcImm;
@@ -269,6 +293,19 @@ class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
   let imm = srcImm;
   let opCode = opCodeBits;
   let Constraints = "$dst = $srcReg";
+}
+
+class BinaryRegRegImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
+  let OutOperandList = (outs I32Dest: $dstReg);
+  let InOperandList = (ins i32_16bitsImmediate:$srcImm, I32: $srcReg);
+  let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg, $dstReg");
+  bits<5> srcReg;
+  bits<16> srcImm;
+  bits<5> dstReg;
+  let reg1 = dstReg;
+  let reg0 = srcReg;
+  let opCode = opCodeBits;
+  let imm = srcImm;
 }
 
 multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode> {
