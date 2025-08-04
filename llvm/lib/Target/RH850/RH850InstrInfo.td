@@ -21,6 +21,7 @@ def clipb : BinaryRegSubOp<"clip.b", 0b111111, 0b000000000000100>;
 def clipbu : BinaryRegSubOp<"clip.bu", 0b111111, 0b000000000000101>;
 def cliph : BinaryRegSubOp<"clip.h", 0b111111, 0b000000000000110>;
 def cliphu : BinaryRegSubOp<"clip.hu", 0b111111, 0b000000000001110>;
+def cll : ConstantCodeOp<"cll", 0b11111111111111111111000101100000>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111>;
 def Not: BinaryRegRegOp<"not", 0b000001>;
 def Or : BinaryRegRegOp<"or", 0b001000>;

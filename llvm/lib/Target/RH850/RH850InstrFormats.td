@@ -354,6 +354,18 @@ class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0B
   let Constraints = "$dst = $src1";
 }
 
+//-------------------------------------------------------------------//
+// Other formats
+//-------------------------------------------------------------------//
+
+class ConstantCodeOp<string mnemonic, bits<32> instCode> : RH850Instruction {
+  let OutOperandList = (outs);
+  let InOperandList = (ins);
+  let AsmString = mnemonic;
+  bits<32> Inst;
+  let Inst = instCode;
+}
+
 multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode> {
   def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
   def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
