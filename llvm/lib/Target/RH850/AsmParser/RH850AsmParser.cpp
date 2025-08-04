@@ -71,6 +71,8 @@ constexpr ImmediateType Signed5BitImm32 =
     ImmediateType::ConstexprFactory<5, SignSema::Signed>();
 constexpr ImmediateType Signed16BitImm32 =
     ImmediateType::ConstexprFactory<16, SignSema::Signed>();
+constexpr ImmediateType Unsigned16BitImm32 =
+    ImmediateType::ConstexprFactory<16, SignSema::Unsigned>();
 
 class RH850Operand : public MCParsedAsmOperand {
 private:
@@ -132,12 +134,12 @@ public:
     return isImm() && get<Immediate>(OpPayload).Type == Type;
   }
 
-  bool isImm5BitsI32() const {
-    return isImmOfKind(Signed5BitImm32);
-  }
+  bool isImm5BitsI32() const { return isImmOfKind(Signed5BitImm32); }
 
-  bool isImm16BitsI32() const {
-    return isImmOfKind(Signed16BitImm32);
+  bool isImm16BitsI32Signed() const { return isImmOfKind(Signed16BitImm32); }
+
+  bool isImm16BitsI32Unsigned() const {
+    return isImmOfKind(Unsigned16BitImm32);
   }
 
   SMLoc getEndLoc() const override { return EndLoc; }
@@ -159,7 +161,11 @@ public:
     addImmOperand(Inst, N);
   }
 
-  void addImm16BitsI32Operands(MCInst &Inst, unsigned N) const {
+  void addImm16BitsI32SignedOperands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
+  }
+
+  void addImm16BitsI32UnsignedOperands(MCInst &Inst, unsigned N) const {
     addImmOperand(Inst, N);
   }
 

@@ -13,8 +13,9 @@
 include "RH850InstrFormats.td"
 
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010>;
-def AddI : BinaryRegRegImmOp<"addi", 0b110000>;
+def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000>;
 def And : BinaryRegRegOp<"and", 0b001010>;
+def AndI : BinaryRegRegUnsignedImmOp<"andi", 0b110110>;
 def Bsh : BinaryRegSubSubOp<"bsh", 0b111111, 0b00000, 0b0110100001>;
 def Bsw : BinaryRegSubSubOp<"bsw", 0b111111, 0b00000, 0b0110100010>;
 def clipb : BinaryRegSubOp<"clip.b", 0b111111, 0b000000000000100>;

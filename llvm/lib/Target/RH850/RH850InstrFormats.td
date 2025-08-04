@@ -17,9 +17,15 @@ def Imm5BitsI32 : AsmOperandClass {
   let SuperClasses = [ImmAsmOperand];
 }
 
-def Imm16BitsI32 : AsmOperandClass {
-  let Name = "Imm16BitsI32";
+def Imm16BitsI32S : AsmOperandClass {
+  let Name = "Imm16BitsI32Signed";
   let ParserMethod = "tryParseImmXBits32<16, SignSema::Signed>";
+  let SuperClasses = [ImmAsmOperand];
+}
+
+def Imm16BitsI32U : AsmOperandClass {
+  let Name = "Imm16BitsI32Unsigned";
+  let ParserMethod = "tryParseImmXBits32<16, SignSema::Unsigned>";
   let SuperClasses = [ImmAsmOperand];
 }
 
@@ -28,8 +34,12 @@ def i32_5bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm5BitsI32;
 }
 
-def i32_16bitsImmediate : Operand<i32> {
-  let ParserMatchClass = Imm16BitsI32;
+def i32_16bitsImmediateSigned : Operand<i32> {
+  let ParserMatchClass = Imm16BitsI32S;
+}
+
+def i32_16bitsImmediateUnsigned : Operand<i32> {
+  let ParserMatchClass = Imm16BitsI32U;
 }
 }
 
@@ -294,9 +304,22 @@ class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
 // Format VI
 //-------------------------------------------------------------------//
 
-class BinaryRegRegImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
+class BinaryRegRegSignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
   let OutOperandList = (outs I32Dest: $dstReg);
-  let InOperandList = (ins i32_16bitsImmediate:$srcImm, I32: $srcReg);
+  let InOperandList = (ins i32_16bitsImmediateSigned:$srcImm, I32: $srcReg);
+  let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg, $dstReg");
+  bits<5> srcReg;
+  bits<16> srcImm;
+  bits<5> dstReg;
+  let reg1 = dstReg;
+  let reg0 = srcReg;
+  let opCode = opCodeBits;
+  let imm = srcImm;
+}
+
+class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
+  let OutOperandList = (outs I32Dest: $dstReg);
+  let InOperandList = (ins i32_16bitsImmediateUnsigned:$srcImm, I32: $srcReg);
   let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg, $dstReg");
   bits<5> srcReg;
   bits<16> srcImm;
