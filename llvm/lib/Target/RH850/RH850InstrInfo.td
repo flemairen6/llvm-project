@@ -15,6 +15,7 @@ include "RH850InstrFormats.td"
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010>;
 def AddI : BinaryRegRegImmOp<"addi", 0b110000>;
 def And : BinaryRegRegOp<"and", 0b001010>;
+def Bsh : BinaryReg32BitsOp<"bsh", 0b111111, 0b00000, 0b0110100001>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111>;
 def Not: BinaryRegRegOp<"not", 0b000001>;
 def Or : BinaryRegRegOp<"or", 0b001000>;

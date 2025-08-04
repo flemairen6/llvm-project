@@ -271,6 +271,10 @@ class Jump48BitsInstr : RH850Instruction {
   let Inst{15-0} = dispHigh;
 }
 
+//-------------------------------------------------------------------//
+// Format I
+//-------------------------------------------------------------------//
+
 class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
@@ -282,6 +286,10 @@ class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
   let opCode = opCodeBits;
   let Constraints = "$dst = $src1";
 }
+
+//-------------------------------------------------------------------//
+// Format II
+//-------------------------------------------------------------------//
 
 class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
@@ -295,6 +303,10 @@ class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
   let Constraints = "$dst = $srcReg";
 }
 
+//-------------------------------------------------------------------//
+// Format VI
+//-------------------------------------------------------------------//
+
 class BinaryRegRegImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
   let OutOperandList = (outs I32Dest: $dstReg);
   let InOperandList = (ins i32_16bitsImmediate:$srcImm, I32: $srcReg);
@@ -306,6 +318,24 @@ class BinaryRegRegImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
   let reg0 = srcReg;
   let opCode = opCodeBits;
   let imm = srcImm;
+}
+
+//-------------------------------------------------------------------//
+// Format XII
+//-------------------------------------------------------------------//
+
+class BinaryReg32BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
+  let OutOperandList = (outs I32: $dst);
+  let InOperandList = (ins I32:$src0, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $src0, $src1");
+  bits<5> src0;
+  bits<5> src1;
+  let reg0 = src0;
+  let reg1 = src1;
+  let opCode = opCodeBits;
+  let subOpCode0 = subOpCode0Bits;
+  let subOpCode1 = subOpCode1Bits;
+  let Constraints = "$dst = $src1";
 }
 
 multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode> {
