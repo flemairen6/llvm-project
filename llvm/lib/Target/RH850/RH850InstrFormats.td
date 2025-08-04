@@ -13,36 +13,23 @@ class RH850Instruction : Instruction {
 
 def Imm5BitsI32 : AsmOperandClass {
   let Name = "Imm5BitsI32";
-  let ParserMethod = "tryParseImmXBits32<5>";
+  let ParserMethod = "tryParseImmXBits32<5, SignSema::Signed>";
   let SuperClasses = [ImmAsmOperand];
 }
 
 def Imm16BitsI32 : AsmOperandClass {
   let Name = "Imm16BitsI32";
-  let ParserMethod = "tryParseImmXBits32<16>";
+  let ParserMethod = "tryParseImmXBits32<16, SignSema::Signed>";
   let SuperClasses = [ImmAsmOperand];
 }
 
 let OperandType = "OPERAND_IMMEDIATE" in {
 def i32_5bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm5BitsI32;
-  // Immediate is stored on 5 bits
-  let MCOperandPredicate = [{
-    if (!MCOp.isImm())
-      return false;
-    int64_t value = MCOp.getImm();
-    return (value >= -16) && (value < 16);
-  }];
 }
 
 def i32_16bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm16BitsI32;
-  let MCOperandPredicate = [{
-    if (!MCOp.isImm())
-      return false;
-    int64_t value = MCOp.getImm();
-    return (value >= -65536 ) && (value < 65536);
-  }];
 }
 }
 

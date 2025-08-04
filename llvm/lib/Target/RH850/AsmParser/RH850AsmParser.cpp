@@ -10,6 +10,7 @@
 #include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "TargetInfo/RH850TargetInfo.h"
 
+#include "llvm/IR/Value.h"
 #include "llvm/MC/MCAsmMacro.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCParser/AsmLexer.h"
@@ -33,10 +34,45 @@ using namespace llvm;
 #define DEBUG_TYPE "rh850-asm-parser"
 
 namespace {
-class RH850Operand : public MCParsedAsmOperand {
-public:
-  enum struct ImmediateType : uint8_t { Imm5Bits = 5, Imm16Bits = 16 };
+enum struct SignSema : uint8_t { Unsigned = 0, Signed = 1 };
 
+struct ImmediateType {
+private:
+  constexpr ImmediateType(uint8_t BW, SignSema S)
+      : BitWidth{BW}, Signedness{S} {};
+
+public:
+  uint8_t BitWidth;
+  SignSema Signedness;
+  constexpr bool isValidValue(int64_t ToCheck) const {
+    if (Signedness == SignSema::Unsigned && ToCheck < 0)
+      return false;
+    int64_t Limit = int64_t{1}
+                    << (BitWidth - (Signedness == SignSema::Signed));
+    if (ToCheck >= Limit)
+      return false;
+    if (Signedness == SignSema::Signed && ToCheck < -Limit)
+      return false;
+    return true;
+  }
+
+  template <uint8_t BW, SignSema S>
+  static constexpr ImmediateType ConstexprFactory() {
+    static_assert(BW <= 32);
+    return ImmediateType{BW, S};
+  }
+};
+
+bool operator==(ImmediateType const & lhs, ImmediateType const & rhs) {
+  return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
+}
+
+constexpr ImmediateType Signed5BitImm32 =
+    ImmediateType::ConstexprFactory<5, SignSema::Signed>();
+constexpr ImmediateType Signed16BitImm32 =
+    ImmediateType::ConstexprFactory<16, SignSema::Signed>();
+
+class RH850Operand : public MCParsedAsmOperand {
 private:
   struct Token {
     std::string Value;
@@ -49,8 +85,7 @@ private:
     ImmediateType Type;
 
     Immediate(int32_t V, ImmediateType T) : Value{V}, Type{T} {
-      int64_t limits = uint32_t{1} << (static_cast<uint8_t>(T) - 1);
-      assert(V >= -limits && V < limits &&
+      assert(T.isValidValue(V) &&
              "Value doesn't fit on immediate of this type");
     }
   };
@@ -98,11 +133,11 @@ public:
   }
 
   bool isImm5BitsI32() const {
-    return isImmOfKind(ImmediateType::Imm5Bits);
+    return isImmOfKind(Signed5BitImm32);
   }
 
   bool isImm16BitsI32() const {
-    return isImmOfKind(ImmediateType::Imm16Bits);
+    return isImmOfKind(Signed16BitImm32);
   }
 
   SMLoc getEndLoc() const override { return EndLoc; }
@@ -157,7 +192,7 @@ class RH850AsmParser : public MCTargetAsmParser {
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
                                SMLoc &EndLoc) override;
 
-  template< size_t ImmSizeInBits>
+  template<uint8_t, SignSema>
   inline ParseStatus tryParseImmXBits32(OperandVector &Operands);
 
   bool parseInstruction(ParseInstructionInfo &, StringRef, SMLoc,
@@ -255,14 +290,17 @@ ParseStatus RH850AsmParser::tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
   return ParseStatus::Success;
 }
 
-template <size_t ImmSizeInBits>
+template<uint8_t BW, SignSema S>
 ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
-  static_assert(ImmSizeInBits <= 32 &&
-                "Immediate size should be narrower than 32 bits");
+  ImmediateType Type = ImmediateType::ConstexprFactory<BW, S>();
   MCAsmLexer & Lexer = getLexer();
   auto StartTok = Lexer.getTok();
   bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
   if (isNegValue) {
+    if (Type.Signedness == SignSema::Unsigned) {
+      Error(StartTok.getLoc(), "expecting positive value");
+      return ParseStatus::Failure;
+    }
     Lexer.Lex();
   }
   auto IntTok = Lexer.getTok();
@@ -272,19 +310,18 @@ ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
     return ParseStatus::NoMatch;
   }
   int64_t ParsedValue = IntTok.getIntVal();
-  constexpr auto limit = int64_t{1} << (ImmSizeInBits - 1);
   if (isNegValue)
     ParsedValue *= -1;
-  if (ParsedValue >= limit || ParsedValue < -limit) {
+  if (!Type.isValidValue(ParsedValue)) {
     Error(
         StartTok.getLoc(),
-        llvm::formatv("integer value doesn't fit on {} bits", ImmSizeInBits));
+        llvm::formatv("integer value doesn't fit on {} bits", Type.BitWidth));
     if (isNegValue)
       Lexer.UnLex(StartTok);
     return ParseStatus::Failure;
   }
   Operands.push_back(RH850Operand::createImm(
-      ParsedValue, static_cast<RH850Operand::ImmediateType>(ImmSizeInBits),
+      ParsedValue, Type,
       StartTok.getLoc(), IntTok.getEndLoc()));
   Lexer.Lex();
   return ParseStatus::Success;
