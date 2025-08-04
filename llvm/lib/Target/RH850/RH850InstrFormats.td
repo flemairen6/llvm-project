@@ -321,10 +321,26 @@ class BinaryRegRegImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
 }
 
 //-------------------------------------------------------------------//
+// Format IX
+//-------------------------------------------------------------------//
+
+class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
+  let OutOperandList = (outs I32: $dst);
+  let InOperandList = (ins I32:$src0, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $src0, $src1");
+  bits<5> src0;
+  bits<5> src1;
+  let reg0 = src0;
+  let reg1 = src1;
+  let opCode = opCodeBits;
+  let subOpCode = subOpCodeBits;
+}
+
+//-------------------------------------------------------------------//
 // Format XII
 //-------------------------------------------------------------------//
 
-class BinaryReg32BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
+class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
   let OutOperandList = (outs I32: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
   let AsmString = !strconcat(mnemonic, " $src0, $src1");
