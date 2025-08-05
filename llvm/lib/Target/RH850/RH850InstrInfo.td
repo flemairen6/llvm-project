@@ -18,18 +18,28 @@ let Defs = [SR] in {
   def AndI : BinaryRegRegUnsignedImmOp<"andi", 0b110110>;
   def Bsh : BinaryRegSubSubOp<"bsh", 0b111111, 0b00000, 0b0110100001>;
   def Bsw : BinaryRegSubSubOp<"bsw", 0b111111, 0b00000, 0b0110100010>;
-  def clipb : BinaryRegSubOp<"clip.b", 0b111111, 0b000000000000100>;
-  def clipbu : BinaryRegSubOp<"clip.bu", 0b111111, 0b000000000000101>;
-  def cliph : BinaryRegSubOp<"clip.h", 0b111111, 0b000000000000110>;
-  def cliphu : BinaryRegSubOp<"clip.hu", 0b111111, 0b000000000001110>;
-  def cll : ConstantCodeOp<"cll", 0b11111111111111111111000101100000>;
+  def Clipb : BinaryRegSubOp<"clip.b", 0b111111, 0b000000000000100>;
+  def Clipbu : BinaryRegSubOp<"clip.bu", 0b111111, 0b000000000000101>;
+  def Cliph : BinaryRegSubOp<"clip.h", 0b111111, 0b000000000000110>;
+  def Cliphu : BinaryRegSubOp<"clip.hu", 0b111111, 0b000000000001110>;
+  def Cll : ConstantCodeOp<"cll", 0b11111111111111111111000101100000>;
+  def Ctret : ConstantCodeOp<"ctret", 0b00000111111000000000000101000100>;
+  def Di : ConstantCodeOp<"di", 0b00000111111000000000000101100000>;
+  def Ei : ConstantCodeOp<"ei", 0b10000111111000000000000101100000>;
+  def Eiret : ConstantCodeOp<"eiret", 0b00000111111000000000000101001000>;
+  def Feret : ConstantCodeOp<"feret", 0b00000111111000000000000101001010>;
   def Not: BinaryRegRegOp<"not", 0b000001>;
   def Or : BinaryRegRegOp<"or", 0b001000>;
+  def Resbank : ConstantCodeOp<"resbank", 0b00000111111000001000000101100000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }
 
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101>;
+defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
-defm SBF : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;
+defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;
+
+def Halt : ConstantCodeOp<"halt", 0b00000111111000000000000101001000>;
+def Snooze : ConstantCodeOp<"snooze", 0b00001111111000000000000100100000>;
