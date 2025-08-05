@@ -25,6 +25,11 @@ let Defs = [SR] in {
   def Cll : ConstantCode32BitsOp<"cll", 0b11111111111111111111000101100000>;
   def Ctret : ConstantCode32BitsOp<"ctret", 0b00000111111000000000000101000100>;
   def Di : ConstantCode32BitsOp<"di", 0b00000111111000000000000101100000>;
+  def Div : ThreeReg2DstOp<"div", 0b111111, 0b0101100000>;
+  def Divhu : ThreeReg2DstOp<"divhu", 0b111111, 0b0101000001>;
+  def Divq: ThreeReg2DstOp<"divq", 0b111111, 0b0101111110>;
+  def Divqu: ThreeReg2DstOp<"divqu", 0b111111, 0b0101111111>;
+  def Divu: ThreeReg2DstOp<"divu", 0b111111, 0b0101100001>;
   def Ei : ConstantCode32BitsOp<"ei", 0b10000111111000000000000101100000>;
   def Eiret : ConstantCode32BitsOp<"eiret", 0b00000111111000000000000101001000>;
   def Feret : ConstantCode32BitsOp<"feret", 0b00000111111000000000000101001010>;
@@ -38,6 +43,7 @@ let Defs = [SR] in {
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101>;
 defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
+defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;
 

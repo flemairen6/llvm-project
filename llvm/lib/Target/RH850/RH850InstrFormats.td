@@ -350,6 +350,22 @@ class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits
 // Format XI
 //-------------------------------------------------------------------//
 
+class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits> : ThreeRegInstr{
+    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
+    let InOperandList = (ins I32:$src0, I32:$src1, I32:$src2);
+    let AsmString = !strconcat(mnemonic, " $src0, $src1, $src2");
+    bits<5> src0;
+    bits<5> src1;
+    bits<5> src2;
+    let reg0 = src1;
+    let reg1 = src0;
+    let reg2 = src2;
+    let opCode = opCodeBits;
+    let subOpCode = subOpCodeBits;
+    let Uses = [SR];
+    let Constraints = "$dst0 = $src1, $dst1 = $src2";
+  }
+
 class CondXISubInstr<string condition, bits<4> conditionEncoding> : ThreeRegInstr{
     string mnemonic;
     let OutOperandList = (outs I32Dest:$dst);
@@ -449,5 +465,12 @@ multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> f
   let Defs = Defs in {
     def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
     def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
+  }
+}
+
+multiclass BinaryOrTernaryRegOp<string mnemonic, bits<6> opCodeTwoRegs, bits<6> opCodeThreeRegs, bits<10> ThreeRegSubOpCode, list<Register> Defs = []> {
+  let Defs = Defs in {
+    def TwoRegs : BinaryRegRegOp<mnemonic, opCodeTwoRegs>;
+    def ThreeRegs : ThreeReg2DstOp<mnemonic, opCodeThreeRegs, ThreeRegSubOpCode>;
   }
 }
