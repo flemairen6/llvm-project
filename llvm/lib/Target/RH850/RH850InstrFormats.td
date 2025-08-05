@@ -429,11 +429,19 @@ class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0B
 // Other formats
 //-------------------------------------------------------------------//
 
-class ConstantCodeOp<string mnemonic, bits<32> instCode> : RH850Instruction {
+class ConstantCode32BitsOp<string mnemonic, bits<32> instCode> : RH850Instruction {
   let OutOperandList = (outs);
   let InOperandList = (ins);
   let AsmString = mnemonic;
   bits<32> Inst;
+  let Inst = instCode;
+}
+
+class ConstantCode16BitsOp<string mnemonic, bits<16> instCode> : RH850Instruction {
+  let OutOperandList = (outs);
+  let InOperandList = (ins);
+  let AsmString = mnemonic;
+  bits<16> Inst;
   let Inst = instCode;
 }
 

@@ -22,15 +22,15 @@ let Defs = [SR] in {
   def Clipbu : BinaryRegSubOp<"clip.bu", 0b111111, 0b000000000000101>;
   def Cliph : BinaryRegSubOp<"clip.h", 0b111111, 0b000000000000110>;
   def Cliphu : BinaryRegSubOp<"clip.hu", 0b111111, 0b000000000001110>;
-  def Cll : ConstantCodeOp<"cll", 0b11111111111111111111000101100000>;
-  def Ctret : ConstantCodeOp<"ctret", 0b00000111111000000000000101000100>;
-  def Di : ConstantCodeOp<"di", 0b00000111111000000000000101100000>;
-  def Ei : ConstantCodeOp<"ei", 0b10000111111000000000000101100000>;
-  def Eiret : ConstantCodeOp<"eiret", 0b00000111111000000000000101001000>;
-  def Feret : ConstantCodeOp<"feret", 0b00000111111000000000000101001010>;
+  def Cll : ConstantCode32BitsOp<"cll", 0b11111111111111111111000101100000>;
+  def Ctret : ConstantCode32BitsOp<"ctret", 0b00000111111000000000000101000100>;
+  def Di : ConstantCode32BitsOp<"di", 0b00000111111000000000000101100000>;
+  def Ei : ConstantCode32BitsOp<"ei", 0b10000111111000000000000101100000>;
+  def Eiret : ConstantCode32BitsOp<"eiret", 0b00000111111000000000000101001000>;
+  def Feret : ConstantCode32BitsOp<"feret", 0b00000111111000000000000101001010>;
   def Not: BinaryRegRegOp<"not", 0b000001>;
   def Or : BinaryRegRegOp<"or", 0b001000>;
-  def Resbank : ConstantCodeOp<"resbank", 0b00000111111000001000000101100000>;
+  def Resbank : ConstantCode32BitsOp<"resbank", 0b00000111111000001000000101100000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }
@@ -41,5 +41,10 @@ defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;
 
-def Halt : ConstantCodeOp<"halt", 0b00000111111000000000000101001000>;
-def Snooze : ConstantCodeOp<"snooze", 0b00001111111000000000000100100000>;
+def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
+def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
+def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
+def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
+def Synci : ConstantCode16BitsOp<"synci", 0b0000000000011100>;
+def Syncm : ConstantCode16BitsOp<"syncm", 0b0000000000011110>;
+def Syncp : ConstantCode16BitsOp<"syncp", 0b0000000000011111>;
