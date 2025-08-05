@@ -17,6 +17,8 @@ class RH850GPRegister<bits<5> ID, list<string> alt = []> : Register<"r" #ID> {
   let AltNames = alt;
 }
 
+def SR : Register<"SR">;
+
 // Comments are verbatiom from Renesas doc
 
 // r0 Zero register Always retains 0

@@ -335,7 +335,7 @@ class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpIn
 //-------------------------------------------------------------------//
 
 class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
-  let OutOperandList = (outs I32: $dst);
+  let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
   let AsmString = !strconcat(mnemonic, " $src0, $src1");
   bits<5> src0;
@@ -347,11 +347,72 @@ class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits
 }
 
 //-------------------------------------------------------------------//
+// Format XI
+//-------------------------------------------------------------------//
+
+class CondXISubInstr<string condition, bits<4> conditionEncoding> : ThreeRegInstr{
+    string mnemonic;
+    let OutOperandList = (outs I32Dest:$dst);
+    let InOperandList = (ins I32:$src0, I32:$src1);
+    let AsmString = !strconcat(mnemonic, !strconcat(condition, " $src0, $src1, $dst"));
+    bits<5> src0;
+    bits<5> src1;
+    bits<5> dst;
+    bits<6> subOpCodeFixBits;
+    let reg2 = dst;
+    let reg0 = src0;
+    let reg1 = src1;
+    let subOpCode{9-4} = subOpCodeFixBits;
+    let subOpCode{3-0} = conditionEncoding;
+    let Uses = [SR];
+  }
+
+class CondAliasMnemonic<
+  string mnemonic,
+  string aliasSuffix,
+  string targetSuffix> :
+    MnemonicAlias<
+      !strconcat(mnemonic, aliasSuffix),
+      !strconcat(mnemonic, targetSuffix)>;
+
+multiclass BinaryCondReqReqToReq<
+  string mnemonic,
+  bits<6> opCodeBits,
+  bits<6> subOpCodeFixBits> {
+    let mnemonic = mnemonic,
+        opCode = opCodeBits,
+        subOpCodeFixBits = subOpCodeFixBits,
+        Defs = [SR] in {
+    def V : CondXISubInstr<"v", 0x0>;
+    def C : CondXISubInstr<"c", 0x1>;
+    def Z : CondXISubInstr<"z", 0x2>;
+    def NH : CondXISubInstr<"nh", 0x3>;
+    def S : CondXISubInstr<"s", 0x4>;
+    def T : CondXISubInstr<"t", 0x5>;
+    def Lt : CondXISubInstr<"lt", 0x6>;
+    def Le : CondXISubInstr<"le", 0x7>;
+    def NV : CondXISubInstr<"nv", 0x8>;
+    def NC : CondXISubInstr<"nc", 0x9>;
+    def NZ : CondXISubInstr<"nz", 0xA>;
+    def H : CondXISubInstr<"h", 0xB>;
+    def NS : CondXISubInstr<"ns", 0xC>;
+    // NO D for adf and sbf
+    def Ge : CondXISubInstr<"ge", 0xE>;
+    def Gt : CondXISubInstr<"gt", 0xF>;
+  }
+
+  def L : CondAliasMnemonic<mnemonic, "l", "c">;
+  def NL : CondAliasMnemonic<mnemonic, "nl", "nc">;
+  def N : CondAliasMnemonic<mnemonic, "n", "s">;
+  def P : CondAliasMnemonic<mnemonic, "p", "ns">;
+}
+
+//-------------------------------------------------------------------//
 // Format XII
 //-------------------------------------------------------------------//
 
 class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
-  let OutOperandList = (outs I32: $dst);
+  let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
   let AsmString = !strconcat(mnemonic, " $src0, $src1");
   bits<5> src0;
@@ -376,7 +437,9 @@ class ConstantCodeOp<string mnemonic, bits<32> instCode> : RH850Instruction {
   let Inst = instCode;
 }
 
-multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode> {
-  def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
-  def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
+multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode, list<Register> Defs = []> {
+  let Defs = Defs in {
+    def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
+    def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
+  }
 }
