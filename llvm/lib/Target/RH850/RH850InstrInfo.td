@@ -54,3 +54,33 @@ def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
 def Synci : ConstantCode16BitsOp<"synci", 0b0000000000011100>;
 def Syncm : ConstantCode16BitsOp<"syncm", 0b0000000000011110>;
 def Syncp : ConstantCode16BitsOp<"syncp", 0b0000000000011111>;
+
+foreach cond = !listremove(AllConds, [CondT]) in {
+  def B#!toupper(cond.name)#17 : ExtendedCondBranchInstr<cond>;
+  def B#!toupper(cond.name)#9 : CondBranchInstr<cond>;
+}
+
+foreach cond = !listremove(AllConds, [CondT, CondN, CondP]) in {
+ foreach alias = cond.aliases in {
+    def B#!toupper(alias)#17 : MnemonicAlias<
+      "b" # alias # ".17",
+      "b" # cond.name # ".17">;
+    def B#!toupper(alias)#9 : MnemonicAlias<
+      "b" # alias # ".9",
+      "b" # cond.name # ".9">;
+  }
+}
+
+def BT : RH850Instruction {
+  bits<16> Inst;
+  let InOperandList = (ins i32_disp9: $disp);
+  let OutOperandList = (outs);
+  let AsmString = "bt $disp";
+  bits<4> opCode;
+  bits<9> disp;
+  let Inst{15-11} = disp{8-4};
+  let Inst{10-7} = 0b1011;
+  let Inst{6-4} = disp{3-1};
+  let Inst{3-0} = CondT.encoding;
+}
+def BR : CondAliasMnemonic<"b", "r", "t">;

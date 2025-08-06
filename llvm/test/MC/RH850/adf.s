@@ -32,13 +32,13 @@ adfnh r0, r17, r28
 
 # SR Mask : 4
 
-# CHECK: adfs r0, r17, r28
-# CHECK: [0xa8,0xe3,0xe0,0x8f]
-adfs r0, r17, r28
-
-# CHECK: adfs r0, r17, r28
+# CHECK: adfn r0, r17, r28
 # CHECK: [0xa8,0xe3,0xe0,0x8f]
 adfn r0, r17, r28
+
+# CHECK: adfn r0, r17, r28
+# CHECK: [0xa8,0xe3,0xe0,0x8f]
+adfs r0, r17, r28
 
 # SR Mask : 5
 
@@ -88,13 +88,13 @@ adfh r0, r17, r28
 
 # SR Mask : 0xc
 
-# CHECK: adfns r0, r17, r28
-# CHECK: [0xb8,0xe3,0xe0,0x8f]
-adfns r0, r17, r28
-
-# CHECK: adfns r0, r17, r28
+# CHECK: adfp r0, r17, r28
 # CHECK: [0xb8,0xe3,0xe0,0x8f]
 adfp r0, r17, r28
+
+# CHECK: adfp r0, r17, r28
+# CHECK: [0xb8,0xe3,0xe0,0x8f]
+adfns r0, r17, r28
 
 # SR Mask : 0xd is not valid inst
 

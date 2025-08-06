@@ -32,13 +32,13 @@ sbfnh r0, r17, r28
 
 # SR Mask : 4
 
-# CHECK: sbfs r0, r17, r28
-# CHECK: [0x88,0xe3,0xe0,0x8f]
-sbfs r0, r17, r28
-
-# CHECK: sbfs r0, r17, r28
+# CHECK: sbfn r0, r17, r28
 # CHECK: [0x88,0xe3,0xe0,0x8f]
 sbfn r0, r17, r28
+
+# CHECK: sbfn r0, r17, r28
+# CHECK: [0x88,0xe3,0xe0,0x8f]
+sbfs r0, r17, r28
 
 # SR Mask : 5
 
@@ -88,13 +88,13 @@ sbfh r0, r17, r28
 
 # SR Mask : 0xc
 
-# CHECK: sbfns r0, r17, r28
-# CHECK: [0x98,0xe3,0xe0,0x8f]
-sbfns r0, r17, r28
-
-# CHECK: sbfns r0, r17, r28
+# CHECK: sbfp r0, r17, r28
 # CHECK: [0x98,0xe3,0xe0,0x8f]
 sbfp r0, r17, r28
+
+# CHECK: sbfp r0, r17, r28
+# CHECK: [0x98,0xe3,0xe0,0x8f]
+sbfns r0, r17, r28
 
 # SR Mask : 0xd is not valid inst
 

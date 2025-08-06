@@ -10,6 +10,8 @@
 #include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "TargetInfo/RH850TargetInfo.h"
 
+#include "llvm/ADT/StringRef.h"
+#include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Value.h"
 #include "llvm/MC/MCAsmMacro.h"
 #include "llvm/MC/MCInstrInfo.h"
@@ -27,6 +29,8 @@
 #include "llvm/Support/SMLoc.h"
 
 #include <cassert>
+#include <cstdint>
+#include <string>
 #include <variant>
 
 using namespace llvm;
@@ -36,26 +40,72 @@ using namespace llvm;
 namespace {
 enum struct SignSema : uint8_t { Unsigned = 0, Signed = 1 };
 
-struct ImmediateType {
-private:
-  constexpr ImmediateType(uint8_t BW, SignSema S)
-      : BitWidth{BW}, Signedness{S} {};
+struct ImmTypeBase {
+  uint8_t const BitWidth;
+  SignSema const Signedness;
+
+protected:
+  constexpr ImmTypeBase(uint8_t BW, SignSema S)
+      : BitWidth{BW}, Signedness{S} {
+    assert(BW <= 32);
+  }
+};
+
+using ImmValidationResult = std::optional<std::string>;
+
+template <typename... Checkers>
+struct LiteralTypeBase : public ImmTypeBase {
+protected:
+  using ImmTypeBase::ImmTypeBase;
 
 public:
-  uint8_t BitWidth;
-  SignSema Signedness;
-  constexpr bool isValidValue(int64_t ToCheck) const {
-    if (Signedness == SignSema::Unsigned && ToCheck < 0)
-      return false;
-    int64_t Limit = int64_t{1}
-                    << (BitWidth - (Signedness == SignSema::Signed));
-    if (ToCheck >= Limit)
-      return false;
-    if (Signedness == SignSema::Signed && ToCheck < -Limit)
-      return false;
-    return true;
+  bool IsValidValue(int64_t ToCheck) const {
+    return !(DiagnosticFor(ToCheck).has_value());
   }
+  ImmValidationResult DiagnosticFor(int64_t ToCheck) const {
+    for (auto Diag : {Checkers{}.GetDiagnosticFor(ToCheck, *this)...}) {
+      if (Diag.has_value())
+        return Diag;
+    }
+    return std::nullopt;
+  }
+};
 
+struct NoNegOnUnsignChecker {
+  ImmValidationResult GetDiagnosticFor(int64_t ToCheck,
+                                       ImmTypeBase const &Type) {
+    if (Type.Signedness == SignSema::Unsigned && ToCheck < 0)
+      return "expecting positive value";
+    return std::nullopt;
+  }
+};
+
+struct FitOnWidthChecker {
+  ImmValidationResult GetDiagnosticFor(int64_t ToCheck,
+                                       ImmTypeBase const &Type) {
+    int64_t Limit = int64_t{1}
+                    << (Type.BitWidth - (Type.Signedness == SignSema::Signed));
+    if (ToCheck >= Limit ||
+        (Type.Signedness == SignSema::Signed && ToCheck < -Limit))
+      return llvm::formatv("value should fit on {} bits", Type.BitWidth);
+    return std::nullopt;
+  }
+};
+
+struct EvenChecker {
+  ImmValidationResult GetDiagnosticFor(int64_t ToCheck, ImmTypeBase const &) {
+    if (ToCheck & 1)
+      return "expecting even value";
+    return std::nullopt;
+  }
+};
+
+struct ImmediateType : public LiteralTypeBase<NoNegOnUnsignChecker, FitOnWidthChecker> {
+private:
+  constexpr ImmediateType(uint8_t BW, SignSema S)
+      : LiteralTypeBase{BW, S}{};
+
+public:
   template <uint8_t BW, SignSema S>
   static constexpr ImmediateType ConstexprFactory() {
     static_assert(BW <= 32);
@@ -63,7 +113,18 @@ public:
   }
 };
 
-bool operator==(ImmediateType const & lhs, ImmediateType const & rhs) {
+struct DispType : LiteralTypeBase<FitOnWidthChecker, EvenChecker> {
+private:
+  constexpr DispType(uint8_t BW) : LiteralTypeBase{BW, SignSema::Signed} {};
+
+public:
+  template <uint8_t BW> static constexpr DispType ConstexprFactory() {
+    static_assert(BW <= 32);
+    return DispType{BW};
+  }
+};
+
+bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
   return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
 }
 
@@ -74,6 +135,9 @@ constexpr ImmediateType Signed16BitImm32 =
 constexpr ImmediateType Unsigned16BitImm32 =
     ImmediateType::ConstexprFactory<16, SignSema::Unsigned>();
 
+constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
+constexpr DispType Disp17Type = DispType::ConstexprFactory<17>();
+
 class RH850Operand : public MCParsedAsmOperand {
 private:
   struct Token {
@@ -82,17 +146,19 @@ private:
 
   struct Mem {};
 
-  struct Immediate {
-    int32_t Value;
-    ImmediateType Type;
+  template <typename TypeT, typename NumT = int32_t> struct TypedNumeric {
+    const NumT Value;
+    const TypeT Type;
 
-    Immediate(int32_t V, ImmediateType T) : Value{V}, Type{T} {
-      assert(T.isValidValue(V) &&
-             "Value doesn't fit on immediate of this type");
+    TypedNumeric(NumT Val, TypeT T) : Value{Val}, Type{T} {
+      assert(T.IsValidValue(Val));
     }
   };
 
-  using content_t = std::variant<MCRegister, Token, Mem, Immediate>;
+  using Disp = TypedNumeric<DispType>;
+  using Immediate = TypedNumeric<ImmediateType>;
+
+  using content_t = std::variant<MCRegister, Token, Mem, Immediate, Disp>;
 
   content_t OpPayload;
 
@@ -111,10 +177,18 @@ private:
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createImm(getImm()));
   }
+
+  inline void addDispOperand(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getDisp()));
+  }
+
 public:
   MCRegister getReg() const override { return get<MCRegister>(OpPayload); }
 
   int64_t getImm() const { return get<Immediate>(OpPayload).Value; }
+
+  int64_t getDisp() const { return get<Disp>(OpPayload).Value; }
 
   std::string_view getToken() const { return get<Token>(OpPayload).Value; }
 
@@ -130,8 +204,14 @@ public:
 
   bool isImm() const override { return isStoredType<Immediate>(); }
 
+  bool isDisp() const { return isStoredType<Disp>(); }
+
   inline bool isImmOfKind(ImmediateType Type) const {
     return isImm() && get<Immediate>(OpPayload).Type == Type;
+  }
+
+  inline bool isDispOfKind(DispType Type) const {
+    return isDisp() && get<Disp>(OpPayload).Type == Type;
   }
 
   bool isImm5BitsI32() const { return isImmOfKind(Signed5BitImm32); }
@@ -141,6 +221,10 @@ public:
   bool isImm16BitsI32Unsigned() const {
     return isImmOfKind(Unsigned16BitImm32);
   }
+
+  bool isDisp9() const { return isDispOfKind(Disp9Type); }
+
+  bool isDisp17() const { return isDispOfKind(Disp17Type); }
 
   SMLoc getEndLoc() const override { return EndLoc; }
 
@@ -157,6 +241,14 @@ public:
     Inst.addOperand(MCOperand::createReg(getReg()));
   }
 
+  void addDisp9Operands(MCInst &Inst, unsigned N) const {
+    addDispOperand(Inst, N);
+  }
+
+  void addDisp17Operands(MCInst &Inst, unsigned N) const {
+    addDispOperand(Inst, N);
+  }
+
   void addImm5BitsI32Operands(MCInst &Inst, unsigned N) const {
     addImmOperand(Inst, N);
   }
@@ -169,9 +261,14 @@ public:
     addImmOperand(Inst, N);
   }
 
-  static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type, SMLoc S,
-                                                 SMLoc E) {
+  static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type,
+                                                 SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
+  }
+
+  static std::unique_ptr<RH850Operand> createDisp(int32_t V, DispType Type,
+                                                  SMLoc S, SMLoc E) {
+    return std::make_unique<RH850Operand>(Disp{V, Type}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createToken(StringRef Str, SMLoc S) {
@@ -185,6 +282,43 @@ public:
 };
 
 class RH850AsmParser : public MCTargetAsmParser {
+private:
+  template <typename VerificationType, std::unique_ptr<RH850Operand> OperandBuilder(int32_t ,VerificationType, SMLoc, SMLoc)>
+  ParseStatus parseInt(VerificationType T, OperandVector& Operands) {
+    MCAsmLexer &Lexer = getLexer();
+    auto StartTok = Lexer.getTok();
+    bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
+    if (isNegValue) {
+      if (T.Signedness != SignSema::Signed) {
+        Error(StartTok.getLoc(), "expecting positive value");
+        return ParseStatus::Failure;
+      }
+      Lexer.Lex();
+    }
+    auto IntTok = Lexer.getTok();
+    if (IntTok.isNot(AsmToken::TokenKind::Integer)) {
+      if (isNegValue) {
+        Lexer.UnLex(StartTok);
+        Error(IntTok.getLoc(), "expecting integer value");
+        return ParseStatus::Failure;
+      }
+      return ParseStatus::NoMatch;
+    }
+    int64_t ParsedValue = IntTok.getIntVal();
+    if (isNegValue)
+      ParsedValue *= -1;
+    ImmValidationResult Diag = T.DiagnosticFor(ParsedValue);
+    if (Diag.has_value()) {
+      if (isNegValue)
+        Lexer.UnLex(StartTok);
+      Error(StartTok.getLoc(), *Diag);
+      return ParseStatus::Failure;
+    }
+    Lexer.Lex();
+    Operands.push_back(OperandBuilder(ParsedValue, T, StartTok.getLoc(), IntTok.getEndLoc()));
+    return ParseStatus::Success;
+  }
+
   SMLoc getLoc() const { return getParser().getTok().getLoc(); }
 
   bool parseOperand(OperandVector &Operands, StringRef Mnemonic);
@@ -198,8 +332,10 @@ class RH850AsmParser : public MCTargetAsmParser {
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
                                SMLoc &EndLoc) override;
 
-  template<uint8_t, SignSema>
+  template <uint8_t, SignSema>
   inline ParseStatus tryParseImmXBits32(OperandVector &Operands);
+
+  template <uint8_t> inline ParseStatus tryParseDisp(OperandVector &Operands);
 
   bool parseInstruction(ParseInstructionInfo &, StringRef, SMLoc,
                         OperandVector &) override;
@@ -296,46 +432,22 @@ ParseStatus RH850AsmParser::tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
   return ParseStatus::Success;
 }
 
-template<uint8_t BW, SignSema S>
+template <uint8_t BW, SignSema S>
 ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
   ImmediateType Type = ImmediateType::ConstexprFactory<BW, S>();
-  MCAsmLexer & Lexer = getLexer();
-  auto StartTok = Lexer.getTok();
-  bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
-  if (isNegValue) {
-    if (Type.Signedness == SignSema::Unsigned) {
-      Error(StartTok.getLoc(), "expecting positive value");
-      return ParseStatus::Failure;
-    }
-    Lexer.Lex();
-  }
-  auto IntTok = Lexer.getTok();
-  if (IntTok.isNot(AsmToken::TokenKind::Integer)) {
-    if (isNegValue)
-      Lexer.UnLex(StartTok);
-    return ParseStatus::NoMatch;
-  }
-  int64_t ParsedValue = IntTok.getIntVal();
-  if (isNegValue)
-    ParsedValue *= -1;
-  if (!Type.isValidValue(ParsedValue)) {
-    Error(
-        StartTok.getLoc(),
-        llvm::formatv("integer value doesn't fit on {} bits", Type.BitWidth));
-    if (isNegValue)
-      Lexer.UnLex(StartTok);
-    return ParseStatus::Failure;
-  }
-  Operands.push_back(RH850Operand::createImm(
-      ParsedValue, Type,
-      StartTok.getLoc(), IntTok.getEndLoc()));
-  Lexer.Lex();
-  return ParseStatus::Success;
+  return parseInt<ImmediateType, RH850Operand::createImm>(Type, Operands);
+}
+
+template <uint8_t BW>
+ParseStatus RH850AsmParser::tryParseDisp(OperandVector &Operands) {
+  DispType Type = DispType::ConstexprFactory<BW>();
+  return parseInt<DispType, RH850Operand::createDisp>(Type, Operands);
 }
 
 bool RH850AsmParser::parseInstruction(ParseInstructionInfo &Info,
                                       StringRef Name, SMLoc NameLoc,
                                       OperandVector &Operands) {
+  applyMnemonicAliases(Name, getAvailableFeatures(), 0);
   // First operand is token for instruction
   Operands.push_back(RH850Operand::createToken(Name, NameLoc));
 

@@ -29,6 +29,17 @@ def Imm16BitsI32U : AsmOperandClass {
   let SuperClasses = [ImmAsmOperand];
 }
 
+def Disp17 : AsmOperandClass {
+  let Name = "Disp17";
+  let ParserMethod = "tryParseDisp<17>";
+}
+
+def Disp9 : AsmOperandClass {
+  let Name = "Disp9";
+  let ParserMethod = "tryParseDisp<9>";
+  let SuperClasses = [Disp17];
+}
+
 let OperandType = "OPERAND_IMMEDIATE" in {
 def i32_5bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm5BitsI32;
@@ -40,6 +51,14 @@ def i32_16bitsImmediateSigned : Operand<i32> {
 
 def i32_16bitsImmediateUnsigned : Operand<i32> {
   let ParserMatchClass = Imm16BitsI32U;
+}
+
+def i32_disp17 : Operand<i32> {
+  let ParserMatchClass = Disp17;
+}
+
+def i32_disp9 : Operand<i32> {
+  let ParserMatchClass = Disp9;
 }
 }
 
@@ -63,19 +82,6 @@ class ImmRegInstr : RH850Instruction {
   let Inst{15-11} = reg;
   let Inst{10-5} = opCode;
   let Inst{4-0} = imm;
-}
-
-// Format III in the official documentation
-class CondBranchInstr : RH850Instruction {
-  bits<16> Inst;
-  bits<4> opCode;
-  bits<5> disp0;
-  bits<3> disp1;
-  bits<4> cond;
-  let Inst{15-11} = disp0;
-  let Inst{10-7} = opCode;
-  let Inst{6-4} = disp1;
-  let Inst{3-0} = cond;
 }
 
 // Format IV in the official documentation
@@ -269,6 +275,39 @@ class Jump48BitsInstr : RH850Instruction {
 }
 
 //-------------------------------------------------------------------//
+// Conditions
+//-------------------------------------------------------------------//
+
+class ConditionCase<string Name, bits<4> SRVal, list<string> synonyms = []> {
+  string name = Name;
+  bits<4> encoding = SRVal;
+  list<string> aliases = synonyms;
+}
+
+def CondV : ConditionCase<"v", 0x0>;
+def CondC : ConditionCase<"c", 0x1, ["l"]>;
+def CondZ : ConditionCase<"z", 0x2>;
+def CondNH : ConditionCase<"nh", 0x3>;
+def CondN : ConditionCase<"n", 0x4, ["s"]>;
+def CondT : ConditionCase<"t", 0x5>;
+def CondLt : ConditionCase<"lt", 0x6>;
+def CondLe : ConditionCase<"le", 0x7>;
+def CondNV : ConditionCase<"nv", 0x8>;
+def CondNC : ConditionCase<"nc", 0x9, ["nl"]>;
+def CondNZ : ConditionCase<"nz", 0xA>;
+def CondH : ConditionCase<"h", 0xB>;
+def CondP : ConditionCase<"p", 0xC, ["ns"]>;
+def CondSA : ConditionCase<"sa", 0xD>;
+def CondGe : ConditionCase<"ge", 0xE>;
+def CondGt : ConditionCase<"gt", 0xF>;
+
+defvar AllCondsButSaturate = [CondV,
+    CondC, CondZ, CondNH, CondN, CondT, CondLt,
+    CondLe, CondNV, CondNC, CondNZ, CondH, CondP,
+    CondGe, CondGt];
+
+defvar AllConds = !listconcat(AllCondsButSaturate, [CondSA]);
+//-------------------------------------------------------------------//
 // Format I
 //-------------------------------------------------------------------//
 
@@ -301,6 +340,24 @@ class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
 }
 
 //-------------------------------------------------------------------//
+// Format III (BCond)
+//-------------------------------------------------------------------//
+
+// Format III in the official documentation
+class CondBranchInstr<ConditionCase cond> : RH850Instruction {
+  bits<16> Inst;
+  let InOperandList = (ins i32_disp9: $disp);
+  let OutOperandList = (outs);
+  let AsmString = !strconcat("b", !strconcat(cond.name, ".9 $disp"));
+  bits<4> opCode;
+  bits<9> disp;
+  let Inst{15-11} = disp{8-4};
+  let Inst{10-7} = 0b1011;
+  let Inst{6-4} = disp{3-1};
+  let Inst{3-0} = cond.encoding;
+}
+
+//-------------------------------------------------------------------//
 // Format VI
 //-------------------------------------------------------------------//
 
@@ -328,6 +385,19 @@ class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpIn
   let reg0 = srcReg;
   let opCode = opCodeBits;
   let imm = srcImm;
+}
+
+class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
+  bits<32> Inst;
+  let InOperandList = (ins i32_disp17: $disp);
+  let OutOperandList = (outs);
+  let AsmString = !strconcat("b", !strconcat(cond.name, ".17 $disp"));
+  bits<17> disp;
+  let Inst{31-21} = 0b00000111111;
+  let Inst{20}= disp{16};
+  let Inst{19-16} = cond.encoding;
+  let Inst{15-1} = disp{15-1};
+  let Inst{0} = 1;
 }
 
 //-------------------------------------------------------------------//
@@ -366,20 +436,19 @@ class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits
     let Constraints = "$dst0 = $src1, $dst1 = $src2";
   }
 
-class CondXISubInstr<string condition, bits<4> conditionEncoding> : ThreeRegInstr{
-    string mnemonic;
+class CondXISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest:$dst);
     let InOperandList = (ins I32:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic, !strconcat(condition, " $src0, $src1, $dst"));
+    let AsmString = !strconcat(mnemonic,
+        !strconcat(condition.name, " $src0, $src1, $dst"));
     bits<5> src0;
     bits<5> src1;
     bits<5> dst;
-    bits<6> subOpCodeFixBits;
     let reg2 = dst;
     let reg0 = src0;
     let reg1 = src1;
     let subOpCode{9-4} = subOpCodeFixBits;
-    let subOpCode{3-0} = conditionEncoding;
+    let subOpCode{3-0} = condition.encoding;
     let Uses = [SR];
   }
 
@@ -395,32 +464,17 @@ multiclass BinaryCondReqReqToReq<
   string mnemonic,
   bits<6> opCodeBits,
   bits<6> subOpCodeFixBits> {
-    let mnemonic = mnemonic,
-        opCode = opCodeBits,
-        subOpCodeFixBits = subOpCodeFixBits,
-        Defs = [SR] in {
-    def V : CondXISubInstr<"v", 0x0>;
-    def C : CondXISubInstr<"c", 0x1>;
-    def Z : CondXISubInstr<"z", 0x2>;
-    def NH : CondXISubInstr<"nh", 0x3>;
-    def S : CondXISubInstr<"s", 0x4>;
-    def T : CondXISubInstr<"t", 0x5>;
-    def Lt : CondXISubInstr<"lt", 0x6>;
-    def Le : CondXISubInstr<"le", 0x7>;
-    def NV : CondXISubInstr<"nv", 0x8>;
-    def NC : CondXISubInstr<"nc", 0x9>;
-    def NZ : CondXISubInstr<"nz", 0xA>;
-    def H : CondXISubInstr<"h", 0xB>;
-    def NS : CondXISubInstr<"ns", 0xC>;
-    // NO D for adf and sbf
-    def Ge : CondXISubInstr<"ge", 0xE>;
-    def Gt : CondXISubInstr<"gt", 0xF>;
-  }
+  foreach condition = AllCondsButSaturate in {
+    let opCode = opCodeBits in {
+      def !toupper(condition.name) : CondXISubInstr<mnemonic,
+        subOpCodeFixBits,
+        condition>;
+    }
 
-  def L : CondAliasMnemonic<mnemonic, "l", "c">;
-  def NL : CondAliasMnemonic<mnemonic, "nl", "nc">;
-  def N : CondAliasMnemonic<mnemonic, "n", "s">;
-  def P : CondAliasMnemonic<mnemonic, "p", "ns">;
+    foreach alias = condition.aliases in {
+      def !toupper(alias) : CondAliasMnemonic<mnemonic, alias, condition.name>;
+    }
+  }
 }
 
 //-------------------------------------------------------------------//
