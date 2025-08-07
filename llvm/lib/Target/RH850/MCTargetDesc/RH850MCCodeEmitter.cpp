@@ -47,23 +47,21 @@ public:
                          SmallVectorImpl<MCFixup> &Fixups,
                          const MCSubtargetInfo &STI) const override {
     uint64_t Encoding = getBinaryCodeForInstr(MI, Fixups, STI);
-    // Opcode is non zero and always in the highest 16 bytes part of the instruction encoding.
-    // Check first for 48 bit inst;
-    uint64_t Mask = ((uint64_t{1} << 16) - 1) << 32;
-    if (Encoding & Mask) {
-      support::endian::write<uint16_t>(CB, Encoding >> 32,
+    // Opcode is non zero and always in the highest 16 bytes part of the
+    // instruction encoding. Check first for 48 bit inst;
+    uint64_t Mask = (1 << 16) - 1;
+    auto PrintComp = [Mask, Encoding, &CB](int Shift) {
+      support::endian::write<uint16_t>(CB, (Encoding >> Shift) & Mask,
                                        llvm::endianness::little);
-      support::endian::write<uint32_t>(CB, Encoding & ((uint64_t{1} << 32) - 1),
-                                       llvm::endianness::little);
-      return;
+    };
+
+    bool HasHigherComp{false};
+    for (int Shift = 32; Shift >= 0; Shift -= 16) {
+      if (HasHigherComp || (Encoding & (Mask << Shift) || (Shift == 0))) {
+        HasHigherComp = true;
+        PrintComp(Shift);
+      }
     }
-    // Check for 32 bits op
-    if (Encoding & (Mask >> 16)) {
-      support::endian::write<uint32_t>(CB, Encoding, llvm::endianness::little);
-      return;
-    }
-    // We have 16 bits op
-    support::endian::write<uint16_t>(CB, Encoding, llvm::endianness::little);
   }
 
   unsigned getMachineOpValue(const MCInst &MI, const MCOperand &MO, SmallVectorImpl<MCFixup> &Fixups, const MCSubtargetInfo &STI) const {
