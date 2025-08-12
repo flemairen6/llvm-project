@@ -10,6 +10,7 @@
 #include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "TargetInfo/RH850TargetInfo.h"
 
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Value.h"
@@ -63,7 +64,7 @@ public:
     return !(DiagnosticFor(ToCheck).has_value());
   }
   ImmValidationResult DiagnosticFor(int64_t ToCheck) const {
-    for (auto Diag : {Checkers{}.GetDiagnosticFor(ToCheck, *this)...}) {
+    for (ImmValidationResult Diag : {Checkers{}.GetDiagnosticFor(ToCheck, *this)...}) {
       if (Diag.has_value())
         return Diag;
     }
@@ -283,14 +284,14 @@ public:
 
 class RH850AsmParser : public MCTargetAsmParser {
 private:
-  template <typename VerificationType, std::unique_ptr<RH850Operand> OperandBuilder(int32_t ,VerificationType, SMLoc, SMLoc)>
+  template <typename VerificationType, std::unique_ptr<RH850Operand> OperandBuilder(int32_t, VerificationType, SMLoc, SMLoc)>
   ParseStatus parseInt(VerificationType T, OperandVector& Operands) {
     MCAsmLexer &Lexer = getLexer();
     auto StartTok = Lexer.getTok();
     bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
     if (isNegValue) {
       if (T.Signedness != SignSema::Signed) {
-        Error(StartTok.getLoc(), "expecting positive value");
+        Error(StartTok.getLoc(), "expecting an unsigned value");
         return ParseStatus::Failure;
       }
       Lexer.Lex();

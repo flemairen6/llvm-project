@@ -3,3 +3,6 @@
 
 # CHECK-ERROR: value should fit on 5 bits
 add 18, r14
+
+# CHECK-ERROR: expecting integer value
+add --19, r12
