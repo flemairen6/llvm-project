@@ -91,6 +91,15 @@ def i32_disp9 : Operand<i32> {
 }
 }
 
+class CondAliasMnemonic<
+  string mnemonic,
+  string aliasSuffix,
+  string targetSuffix> :
+    MnemonicAlias<
+      !strconcat(mnemonic, aliasSuffix),
+      !strconcat(mnemonic, targetSuffix)>;
+
+
 // Format I in the official documentation
 class RegRegInstr : RH850Instruction {
   bits<16> Inst;
@@ -499,19 +508,12 @@ class CondXISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase co
     let Uses = [SR];
   }
 
-class CondAliasMnemonic<
-  string mnemonic,
-  string aliasSuffix,
-  string targetSuffix> :
-    MnemonicAlias<
-      !strconcat(mnemonic, aliasSuffix),
-      !strconcat(mnemonic, targetSuffix)>;
-
 multiclass BinaryCondReqReqToReq<
   string mnemonic,
   bits<6> opCodeBits,
-  bits<6> subOpCodeFixBits> {
-  foreach condition = AllCondsButSaturate in {
+  bits<6> subOpCodeFixBits,
+  list<ConditionCase> conditions> {
+  foreach condition = conditions in {
     let opCode = opCodeBits in {
       def !toupper(condition.name) : CondXISubInstr<mnemonic,
         subOpCodeFixBits,
@@ -541,6 +543,41 @@ class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0B
   let subOpCode1 = subOpCode1Bits;
   let Constraints = "$dst = $src1";
 }
+
+class CondXIISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ExtSubOpcodeInstr{
+    let OutOperandList = (outs I32Dest:$dst);
+    let InOperandList = (ins i32_5bitsImmediate:$src0, I32:$src1);
+    let AsmString = !strconcat(mnemonic,
+        !strconcat(condition.name, " $src0, $src1, $dst"));
+    bits<5> src0;
+    bits<5> src1;
+    bits<5> dst;
+    let reg0 = src1;
+    let subOpCode0 = src0;
+    let reg1 = dst;
+    let subOpCode1{9-4} = subOpCodeFixBits;
+    let subOpCode1{3-0} = condition.encoding;
+    let Uses = [SR];
+  }
+
+multiclass BinaryCondImmReqToReq<
+  string mnemonic,
+  bits<6> opCodeBits,
+  bits<6> subOpCodeFixBits,
+  list<ConditionCase> conditions> {
+  foreach condition = conditions in {
+    let opCode = opCodeBits in {
+      def !toupper(condition.name) : CondXIISubInstr<mnemonic,
+        subOpCodeFixBits,
+        condition>;
+    }
+
+    foreach alias = condition.aliases in {
+      def !toupper(alias) : CondAliasMnemonic<mnemonic, alias, condition.name>;
+    }
+  }
+}
+
 
 //-------------------------------------------------------------------//
 // Other formats

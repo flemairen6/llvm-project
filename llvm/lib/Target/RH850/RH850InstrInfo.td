@@ -41,12 +41,14 @@ let Defs = [SR] in {
 }
 
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
-defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101>;
+defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101, AllCondsButSaturate>;
 defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
+defm Cmov : BinaryCondReqReqToReq<"cmov", 0b111111, 0b011001, AllConds>; // Cmov using reg/reg/reg args
+defm Cmovi : BinaryCondImmReqToReq<"cmov", 0b111111, 0b011000, AllConds>; // Cmov using imm/reg/reg args
 defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
-defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;
+defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100, AllCondsButSaturate>;
 
 def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
