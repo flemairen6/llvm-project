@@ -43,6 +43,7 @@ let Defs = [SR] in {
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101>;
 defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
+defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100>;

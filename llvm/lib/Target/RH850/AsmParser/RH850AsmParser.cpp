@@ -129,6 +129,8 @@ bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
   return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
 }
 
+constexpr ImmediateType Unsigned3BitImm32 =
+    ImmediateType::ConstexprFactory<3, SignSema::Unsigned>();
 constexpr ImmediateType Signed5BitImm32 =
     ImmediateType::ConstexprFactory<5, SignSema::Signed>();
 constexpr ImmediateType Signed16BitImm32 =
@@ -139,6 +141,7 @@ constexpr ImmediateType Unsigned6BitImm32 =
     ImmediateType::ConstexprFactory<6, SignSema::Unsigned>();
 
 constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
+constexpr DispType Disp16Type = DispType::ConstexprFactory<16>();
 constexpr DispType Disp17Type = DispType::ConstexprFactory<17>();
 
 class RH850Operand : public MCParsedAsmOperand {
@@ -217,6 +220,8 @@ public:
     return isDisp() && get<Disp>(OpPayload).Type == Type;
   }
 
+  bool isImm3BitsI32() const { return isImmOfKind(Unsigned3BitImm32); }
+
   bool isImm5BitsI32() const { return isImmOfKind(Signed5BitImm32); }
 
   bool isImm6BitsI32U() const { return isImmOfKind(Unsigned6BitImm32); }
@@ -228,6 +233,8 @@ public:
   }
 
   bool isDisp9() const { return isDispOfKind(Disp9Type); }
+
+  bool isDisp16() const { return isDispOfKind(Disp16Type); }
 
   bool isDisp17() const { return isDispOfKind(Disp17Type); }
 
@@ -250,8 +257,16 @@ public:
     addDispOperand(Inst, N);
   }
 
+  void addDisp16Operands(MCInst &Inst, unsigned N) const {
+    addDispOperand(Inst, N);
+  }
+
   void addDisp17Operands(MCInst &Inst, unsigned N) const {
     addDispOperand(Inst, N);
+  }
+
+  void addImm3BitsI32Operands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
   }
 
   void addImm5BitsI32Operands(MCInst &Inst, unsigned N) const {

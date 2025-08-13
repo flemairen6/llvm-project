@@ -11,6 +11,12 @@ class RH850Instruction : Instruction {
   let DecoderNamespace = "RH850";
 }
 
+def Imm3BitsI32 : AsmOperandClass {
+  let Name = "Imm3BitsI32";
+  let ParserMethod = "tryParseImmXBits32<3, SignSema::Unsigned>";
+  let SuperClasses = [ImmAsmOperand];
+}
+
 def Imm5BitsI32 : AsmOperandClass {
   let Name = "Imm5BitsI32";
   let ParserMethod = "tryParseImmXBits32<5, SignSema::Signed>";
@@ -40,6 +46,11 @@ def Disp17 : AsmOperandClass {
   let ParserMethod = "tryParseDisp<17>";
 }
 
+def Disp16 : AsmOperandClass {
+  let Name = "Disp16";
+  let ParserMethod = "tryParseDisp<16>";
+}
+
 def Disp9 : AsmOperandClass {
   let Name = "Disp9";
   let ParserMethod = "tryParseDisp<9>";
@@ -47,6 +58,10 @@ def Disp9 : AsmOperandClass {
 }
 
 let OperandType = "OPERAND_IMMEDIATE" in {
+def i32_3bitsImmediate : Operand<i32> {
+  let ParserMatchClass = Imm3BitsI32;
+}
+
 def i32_5bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm5BitsI32;
 }
@@ -65,6 +80,10 @@ def i32_16bitsImmediateUnsigned : Operand<i32> {
 
 def i32_disp17 : Operand<i32> {
   let ParserMatchClass = Disp17;
+}
+
+def i32_disp16 : Operand<i32> {
+  let ParserMatchClass = Disp16;
 }
 
 def i32_disp9 : Operand<i32> {
@@ -411,6 +430,24 @@ class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
 }
 
 //-------------------------------------------------------------------//
+// Format VIII
+//-------------------------------------------------------------------//
+
+class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_3bitsImmediate:$bit3, i32_disp16:$disp16, I32: $src0);
+  let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
+  bits<3> bit3;
+  bits<16> disp16;
+  bits<5> src0;
+  let reg = src0;
+  let opCode = opCodeBits;
+  let subOpCode = subOpCodeBits;
+  let bitSpec = bit3;
+  let disp = disp16;
+}
+
+//-------------------------------------------------------------------//
 // Format IX
 //-------------------------------------------------------------------//
 
@@ -536,5 +573,12 @@ multiclass BinaryOrTernaryRegOp<string mnemonic, bits<6> opCodeTwoRegs, bits<6> 
   let Defs = Defs in {
     def TwoRegs : BinaryRegRegOp<mnemonic, opCodeTwoRegs>;
     def ThreeRegs : ThreeReg2DstOp<mnemonic, opCodeThreeRegs, ThreeRegSubOpCode>;
+  }
+}
+
+multiclass BinaryOrTernaryDispOp<string mnemonic, bits<6> opCodeBits, bits<6> opCodeRegs, bits<2> subOpCodeBits, bits<15> subOpCodeRegs, list<Register> Defs = []> {
+  let Defs = Defs in {
+    def Bits : BitfieldTernaryOp<mnemonic, opCodeBits, subOpCodeBits>;
+    def Regs : BinaryRegSubOp<mnemonic, opCodeRegs, subOpCodeRegs>;
   }
 }
