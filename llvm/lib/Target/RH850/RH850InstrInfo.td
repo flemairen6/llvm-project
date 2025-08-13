@@ -84,3 +84,13 @@ def BT : RH850Instruction {
   let Inst{3-0} = CondT.encoding;
 }
 def BR : CondAliasMnemonic<"b", "r", "t">;
+
+def CallT : RH850Instruction {
+  bits<16> Inst;
+  bits<6> imm;
+  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm);
+  let OutOperandList = (outs);
+  let AsmString = "callt $imm";
+  let Inst{15-6} = 0b0000001000;
+  let Inst{5-0} = imm;
+}
