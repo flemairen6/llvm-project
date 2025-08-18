@@ -509,8 +509,8 @@ class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits
 //-------------------------------------------------------------------//
 
 class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
-    let OutOperandList = (outs);
-    let InOperandList = (ins BracketedI32Dest:$src0, I32Dest:$src1);
+    let OutOperandList = (outs I32Dest: $dst);
+    let InOperandList = (ins BracketedI32Dest:$src0, I32:$src1);
     let AsmString = !strconcat(mnemonic, " $src0, $src1");
     bits<5> src0;
     bits<5> src1;
@@ -519,6 +519,7 @@ class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeB
     let reg2 = src1;
     let opCode = opCodeBits;
     let subOpCode = subOpCodeBits;
+    let Constraints = "$dst = $src0";
 }
 
 class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits> : ThreeRegInstr{

@@ -147,12 +147,13 @@ def JarlV : RH850Instruction {
   bits<32> Inst;
   bits<5> reg;
   bits<22> disp;
-  let InOperandList = (ins i32_disp22: $disp, I32Dest: $reg);
-  let OutOperandList = (outs);
+  let InOperandList = (ins i32_disp22: $disp, I32: $reg);
+  let OutOperandList = (outs I32Dest: $dst);
   let AsmString = "jarl $disp, $reg";
   let Inst{31-27} = reg;
   let Inst{26-22} = 0b11110;
   let Inst{21-0} = disp;
+  let Constraints = "$dst = $reg";
 }
 
 def JrV : RH850Instruction {
@@ -179,8 +180,8 @@ def JrXV : Jump48BitsInstr {
 }
 
 def JarlXV : Jump48BitsInstr {
-  let OutOperandList = (outs);
-  let InOperandList = (ins i32_disp32:$disp32, I32Dest:$src);
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_disp32:$disp32, I32:$src);
   let AsmString = "jarl.l $disp32, $src";
   bits<32> disp32;
   bits<5> src;
@@ -189,6 +190,7 @@ def JarlXV : Jump48BitsInstr {
   let opCode = 0b010111;
   let dispHigh = disp32{16-31};
   let dispLow = disp32{0-15};
+  let Constraints = "$dst = $src";
 }
 
 def JmpXV : Jump48BitsInstr {
