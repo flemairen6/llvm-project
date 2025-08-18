@@ -53,6 +53,9 @@ defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100, AllCondsButSaturate>;
 
 def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
+def JarlXI : TwoRegsFormatXIOp<"jarl", 0b111111, 0b0010110000, 0b11000>;
+def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
+def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
@@ -113,8 +116,6 @@ def Dispose : RH850Instruction {
   let Inst{4-0} = 0;
 }
 
-def BracketedI32Dest : BracketRegOperand<I32Dest>;
-
 def DisposeReg : RH850Instruction {
   bits<32> Inst;
   bits<5> imm;
@@ -131,5 +132,74 @@ def DisposeReg : RH850Instruction {
   let Inst{4-0} = reg;
 }
 
-def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
-def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;
+def JmpOneReg : RH850Instruction {
+  bits<16> Inst;
+  bits<5> reg;
+  let InOperandList = (ins BracketedI32Dest: $reg);
+  let OutOperandList = (outs);
+  let AsmString = "jmp $reg";
+  let Inst{15-5} = 0b00000000011;
+  let Inst{4-0} = reg;
+}
+
+
+def JarlV : RH850Instruction {
+  bits<32> Inst;
+  bits<5> reg;
+  bits<22> disp;
+  let InOperandList = (ins i32_disp22: $disp, I32Dest: $reg);
+  let OutOperandList = (outs);
+  let AsmString = "jarl $disp, $reg";
+  let Inst{31-27} = reg;
+  let Inst{26-22} = 0b11110;
+  let Inst{21-0} = disp;
+}
+
+def JrV : RH850Instruction {
+  bits<32> Inst;
+  bits<22> disp;
+  let InOperandList = (ins i32_disp22: $disp);
+  let OutOperandList = (outs);
+  let AsmString = "jr $disp";
+  let Inst{31-22} = 0b0000011110;
+  let Inst{21-0} = disp;
+}
+
+
+def JrXV : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins i32_disp32:$disp32);
+  let AsmString = "jr.l $disp32";
+  bits<32> disp32;
+  let reg0 = 0b00000;
+  let reg1 = 0b00000;
+  let opCode = 0b010111;
+  let dispHigh = disp32{16-31};
+  let dispLow = disp32{0-15};
+}
+
+def JarlXV : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins i32_disp32:$disp32, I32Dest:$src);
+  let AsmString = "jarl.l $disp32, $src";
+  bits<32> disp32;
+  bits<5> src;
+  let reg0 = 0b00000;
+  let reg1 = src;
+  let opCode = 0b010111;
+  let dispHigh = disp32{16-31};
+  let dispLow = disp32{0-15};
+}
+
+def JmpXV : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins i32_disp32:$disp32, BracketedI32Dest:$src);
+  let AsmString = "jmp $disp32, $src";
+  bits<32> disp32;
+  bits<5> src;
+  let reg0 = 0b00000;
+  let reg1 = src;
+  let opCode = 0b110111;
+  let dispHigh = disp32{16-31};
+  let dispLow = disp32{0-15};
+}

@@ -41,6 +41,17 @@ def Imm16BitsI32U : AsmOperandClass {
   let SuperClasses = [ImmAsmOperand];
 }
 
+def Disp32 : AsmOperandClass {
+  let Name = "Disp32";
+  let ParserMethod = "tryParseDisp<32>";
+}
+
+def Disp22 : AsmOperandClass {
+  let Name = "Disp22";
+  let ParserMethod = "tryParseDisp<22>";
+  let SuperClasses = [Disp32];
+}
+
 def Disp17 : AsmOperandClass {
   let Name = "Disp17";
   let ParserMethod = "tryParseDisp<17>";
@@ -78,6 +89,9 @@ class BracketRegOperand<RegisterClass regclass> : RegisterOperand<regclass> {
   let PrintMethod = "printBracketedReg";
 }
 
+def BracketedI32Dest : BracketRegOperand<I32Dest>;
+
+
 let OperandType = "OPERAND_IMMEDIATE" in {
 def i32_3bitsImmediate : Operand<i32> {
   let ParserMatchClass = Imm3BitsI32;
@@ -97,6 +111,14 @@ def i32_16bitsImmediateSigned : Operand<i32> {
 
 def i32_16bitsImmediateUnsigned : Operand<i32> {
   let ParserMatchClass = Imm16BitsI32U;
+}
+
+def i32_disp32 : Operand<i32> {
+  let ParserMatchClass = Disp32;
+}
+
+def i32_disp22 : Operand<i32> {
+  let ParserMatchClass = Disp22;
 }
 
 def i32_disp17 : Operand<i32> {
@@ -165,17 +187,6 @@ class LoadStoreLongOpCodeInstr : RH850Instruction {
   let Inst{15-11} = reg;
   let Inst{10-4} = opCode;
   let Inst{3-0} = disp;
-}
-
-// Format V in the official documentation
-class JumpInstr : RH850Instruction {
-  bits<32> Inst;
-  bits<5> opCode;
-  bits<5> reg;
-  bits<22> disp;
-  let Inst{31-27} = reg;
-  let Inst{26-22} = opCode;
-  let Inst{21-0} = disp;
 }
 
 // Format VI in the official documentation
@@ -497,6 +508,19 @@ class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits
 // Format XI
 //-------------------------------------------------------------------//
 
+class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
+    let OutOperandList = (outs);
+    let InOperandList = (ins BracketedI32Dest:$src0, I32Dest:$src1);
+    let AsmString = !strconcat(mnemonic, " $src0, $src1");
+    bits<5> src0;
+    bits<5> src1;
+    let reg1 = constantReg2;
+    let reg0 = src0;
+    let reg2 = src1;
+    let opCode = opCodeBits;
+    let subOpCode = subOpCodeBits;
+}
+
 class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
     let InOperandList = (ins I32:$src0, I32:$src1, I32:$src2);
@@ -622,6 +646,22 @@ multiclass BinaryCondImmReqToReq<
   }
 }
 
+//-------------------------------------------------------------------//
+// Format XV (Unofficial jump inst format)
+//-------------------------------------------------------------------//
+
+class Jump48BitsOp<string mnemonic, bits<6> opCodeBits, string format> : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins i32_disp32:$disp32, I32Dest:$src);
+  let AsmString = !strconcat(mnemonic, format);
+  bits<32> disp32;
+  bits<5> src;
+  let reg0 = 0b00000;
+  let reg1 = src;
+  let opCode = opCodeBits;
+  let dispHigh = disp32{16-31};
+  let dispLow = disp32{0-15};
+}
 
 //-------------------------------------------------------------------//
 // Other formats

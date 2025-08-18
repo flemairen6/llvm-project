@@ -149,6 +149,8 @@ constexpr ImmediateType Unsigned6BitImm32 =
 constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
 constexpr DispType Disp16Type = DispType::ConstexprFactory<16>();
 constexpr DispType Disp17Type = DispType::ConstexprFactory<17>();
+constexpr DispType Disp22Type = DispType::ConstexprFactory<22>();
+constexpr DispType Disp32Type = DispType::ConstexprFactory<32>();
 
 class RH850Operand : public MCParsedAsmOperand {
 private:
@@ -261,6 +263,10 @@ public:
 
   bool isDisp17() const { return isDispOfKind(Disp17Type); }
 
+  bool isDisp22() const { return isDispOfKind(Disp22Type); }
+
+  bool isDisp32() const { return isDispOfKind(Disp32Type); }
+
   SMLoc getEndLoc() const override { return EndLoc; }
 
   SMLoc getStartLoc() const override { return StartLoc; }
@@ -289,6 +295,14 @@ public:
   }
 
   void addDisp17Operands(MCInst &Inst, unsigned N) const {
+    addDispOperand(Inst, N);
+  }
+
+  void addDisp22Operands(MCInst &Inst, unsigned N) const {
+    addDispOperand(Inst, N);
+  }
+
+  void addDisp32Operands(MCInst &Inst, unsigned N) const {
     addDispOperand(Inst, N);
   }
 
