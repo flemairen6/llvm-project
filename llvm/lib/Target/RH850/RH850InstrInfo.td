@@ -130,3 +130,6 @@ def DisposeReg : RH850Instruction {
   let Inst{16-5} = reglist;
   let Inst{4-0} = reg;
 }
+
+def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
+def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;

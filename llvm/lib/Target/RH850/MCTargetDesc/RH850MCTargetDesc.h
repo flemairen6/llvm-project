@@ -94,7 +94,6 @@ private:
   // If at some point these register encoding are no longer contiguous this
   // class will not work
   static_assert(12 == MaxRegIdx - MinRegIdx + 1);
-  static_assert(33 == MaxRegIdx);
 
   static constexpr reg_id_t mapToIdx(reg_id_t realIdx) {
     return realIdx - MinRegIdx;

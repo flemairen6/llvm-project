@@ -547,6 +547,29 @@ multiclass BinaryCondReqReqToReq<
   }
 }
 
+
+class RegRegExtInst <string mnemonic,
+                     bits<6> opCode,
+                     bits<6> subOpCode> : RH850Instruction {
+  let OutOperandList = (outs I64Dest:$e3);
+  let InOperandList = (ins I32:$r0, I32:$r1, I64:$e2);
+  let AsmString = !strconcat(mnemonic, " $r0, $r1, $e2, $e3");
+
+  bits<32> Inst;
+  bits<5> r0;
+  bits<5> r1;
+  bits<4> e2;
+  bits<4> e3;
+
+  let Inst{31-27} = r1;
+  let Inst{26-21} = opCode;
+  let Inst{20-16} = r0;
+  let Inst{15-12} = e2;
+  let Inst{11} = 0b0;
+  let Inst{10-5} = subOpCode;
+  let Inst{4-1} = e3;
+  let Inst{0} = 0b0;
+}
 //-------------------------------------------------------------------//
 // Format XII
 //-------------------------------------------------------------------//
