@@ -54,7 +54,28 @@ def Disp16 : AsmOperandClass {
 def Disp9 : AsmOperandClass {
   let Name = "Disp9";
   let ParserMethod = "tryParseDisp<9>";
-  let SuperClasses = [Disp17];
+}
+
+// A list of registers separated by comma. Used by dispose/restore multiple.
+def RegListAsmOperand : AsmOperandClass {
+  let Name = "RegList";
+  let ParserMethod = "tryParseRegList";
+}
+
+def BracketedRegAsmOperand : AsmOperandClass {
+  let Name = "BracketedReg";
+  let ParserMethod = "tryParseBracketedReg";
+}
+
+def RH850RegList : Operand<i32> {
+  let ParserMatchClass = RegListAsmOperand;
+  let PrintMethod = "printRegisterList";
+  let DecoderMethod = "DecodeRegListOperand";
+}
+
+class BracketRegOperand<RegisterClass regclass> : RegisterOperand<regclass> {
+  let ParserMatchClass = BracketedRegAsmOperand;
+  let PrintMethod = "printBracketedReg";
 }
 
 let OperandType = "OPERAND_IMMEDIATE" in {

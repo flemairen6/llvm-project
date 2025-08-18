@@ -11,12 +11,18 @@
 //===----------------------------------------------------------------------===//
 
 #include "RH850InstPrinter.h"
+#include "RH850MCTargetDesc.h"
+#include "RH850TargetMachine.h"
 
 #include "llvm/MC/MCInst.h"
+#include "llvm/MC/MCRegister.h"
 #include "llvm/Support/ErrorHandling.h"
+
+#include <cassert>
 
 using namespace llvm;
 
+using llvm::RH850::RegList;
 
 #define DEBUG_TYPE "asm-printer"
 
@@ -37,6 +43,33 @@ void RH850InstPrinter::printOperand(const MCInst *MI, unsigned OpNo, raw_ostream
     return;
   }
   llvm_unreachable("Printing this kind of operand is not yet implemented.");
+}
+
+void RH850InstPrinter::printRegisterList(const MCInst *MI, uint64_t OpNo,
+                                         raw_ostream &O) {
+  const MCOperand &Op = MI->getOperand(OpNo);
+  int64_t Value = Op.getImm();
+  assert(RegList::isValidValue(Value));
+  RegList List{static_cast<uint32_t>(Value)};
+  auto PrintComma{false};
+  for (unsigned I = RH850::R20; I <= RH850::R31; ++I) {
+    if (List.isSet(I)) {
+      if (PrintComma) {
+        O << ", ";
+      } else {
+        PrintComma = true;
+      }
+      MCRegister Reg = MCRegister::from(I);
+      O << getRegisterName(Reg);
+    }
+  }
+}
+
+void RH850InstPrinter::printBracketedReg(const MCInst *MI, uint64_t OpNo,
+                                         raw_ostream &O) {
+  const MCOperand &Op = MI->getOperand(OpNo);
+  MCRegister Reg = Op.getReg();
+  O << "[" << getRegisterName(Reg) << "]";
 }
 #define PRINT_ALIAS_INSTR
 #include "RH850GenAsmWriter.inc"

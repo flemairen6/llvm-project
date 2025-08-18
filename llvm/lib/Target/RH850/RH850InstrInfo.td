@@ -99,3 +99,34 @@ def CallT : RH850Instruction {
   let Inst{15-6} = 0b0000001000;
   let Inst{5-0} = imm;
 }
+
+def Dispose : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<12> reglist;
+  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm, RH850RegList: $reglist);
+  let OutOperandList = (outs);
+  let AsmString = "dispose $imm, $reglist";
+  let Inst{31-22} = 0b0000011001;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = reglist;
+  let Inst{4-0} = 0;
+}
+
+def BracketedI32Dest : BracketRegOperand<I32Dest>;
+
+def DisposeReg : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<5> reg;
+  bits<12> reglist;
+  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm,
+                           RH850RegList: $reglist,
+                           BracketedI32Dest: $reg);
+  let OutOperandList = (outs);
+  let AsmString = "dispose $imm, $reglist, $reg";
+  let Inst{31-22} = 0b0000011001;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = reglist;
+  let Inst{4-0} = reg;
+}

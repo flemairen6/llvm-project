@@ -11,6 +11,7 @@
 #include "TargetInfo/RH850TargetInfo.h"
 
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Value.h"
@@ -22,6 +23,7 @@
 #include "llvm/MC/MCParser/MCParsedAsmOperand.h"
 #include "llvm/MC/MCParser/MCTargetAsmParser.h"
 #include "llvm/MC/MCRegister.h"
+#include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/MC/MCStreamer.h"
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
@@ -31,10 +33,14 @@
 
 #include <cassert>
 #include <cstdint>
+#include <memory>
 #include <string>
+#include <utility>
 #include <variant>
 
 using namespace llvm;
+
+using llvm::RH850::RegList;
 
 #define DEBUG_TYPE "rh850-asm-parser"
 
@@ -152,6 +158,11 @@ private:
 
   struct Mem {};
 
+  struct RegisterInfo {
+    MCRegister Reg;
+    bool IsBracketed{false};
+  };
+
   template <typename TypeT, typename NumT = int32_t> struct TypedNumeric {
     const NumT Value;
     const TypeT Type;
@@ -164,7 +175,8 @@ private:
   using Disp = TypedNumeric<DispType>;
   using Immediate = TypedNumeric<ImmediateType>;
 
-  using content_t = std::variant<MCRegister, Token, Mem, Immediate, Disp>;
+  using content_t =
+      std::variant<RegisterInfo, Token, Mem, Immediate, Disp, RegList>;
 
   content_t OpPayload;
 
@@ -190,7 +202,11 @@ private:
   }
 
 public:
-  MCRegister getReg() const override { return get<MCRegister>(OpPayload); }
+  MCRegister getReg() const override {
+    return get<RegisterInfo>(OpPayload).Reg;
+  }
+
+  int64_t getRegList() const { return get<RegList>(OpPayload).getFlag(); }
 
   int64_t getImm() const { return get<Immediate>(OpPayload).Value; }
 
@@ -204,7 +220,14 @@ public:
 
   bool isToken() const override { return isStoredType<Token>(); }
 
-  bool isReg() const override { return isStoredType<MCRegister>(); }
+  bool isReg() const override { return isStoredType<RegisterInfo>(); }
+
+  bool isBracketedReg() const {
+    return isStoredType<RegisterInfo>() &&
+           get<RegisterInfo>(OpPayload).IsBracketed;
+  }
+
+  bool isRegList() const { return isStoredType<RegList>(); }
 
   bool isMem() const override { return isStoredType<Mem>(); }
 
@@ -253,6 +276,10 @@ public:
     Inst.addOperand(MCOperand::createReg(getReg()));
   }
 
+  void addBracketedRegOperands(MCInst &Inst, unsigned N) const {
+    addRegOperands(Inst, N);
+  }
+
   void addDisp9Operands(MCInst &Inst, unsigned N) const {
     addDispOperand(Inst, N);
   }
@@ -285,6 +312,11 @@ public:
     addImmOperand(Inst, N);
   }
 
+  void addRegListOperands(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getRegList()));
+  }
+
   static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type,
                                                  SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
@@ -299,9 +331,19 @@ public:
     return std::make_unique<RH850Operand>(Token{Str.str()}, S, S);
   }
 
+  static std::unique_ptr<RH850Operand> createRegList(RegList regList, SMLoc S,
+                                                     SMLoc E) {
+    return std::make_unique<RH850Operand>(regList, S, E);
+  }
+
   static std::unique_ptr<RH850Operand> createReg(MCRegister Reg, SMLoc S,
                                                  SMLoc E) {
-    return std::make_unique<RH850Operand>(Reg, S, E);
+    return std::make_unique<RH850Operand>(RegisterInfo{Reg, false}, S, E);
+  }
+
+  static std::unique_ptr<RH850Operand> createBracketedReg(MCRegister Reg,
+                                                          SMLoc S, SMLoc E) {
+    return std::make_unique<RH850Operand>(RegisterInfo{Reg, true}, S, E);
   }
 };
 
@@ -358,6 +400,10 @@ private:
 
   template <uint8_t, SignSema>
   inline ParseStatus tryParseImmXBits32(OperandVector &Operands);
+
+  inline ParseStatus tryParseRegList(OperandVector &Operands);
+
+  inline ParseStatus tryParseBracketedReg(OperandVector &Operands);
 
   template <uint8_t> inline ParseStatus tryParseDisp(OperandVector &Operands);
 
@@ -462,6 +508,101 @@ ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
   return parseInt<ImmediateType, RH850Operand::createImm>(Type, Operands);
 }
 
+ParseStatus RH850AsmParser::tryParseRegList(OperandVector &Operands) {
+  MCAsmLexer &Lexer = getLexer();
+  auto startLoc = Lexer.getLoc();
+  SMLoc endLoc = Lexer.getTok().getEndLoc();
+  RegList Res{};
+  if (Lexer.is(AsmToken::TokenKind::Integer)) {
+    int64_t ParsedValue = Lexer.getTok().getIntVal();
+    if (!RegList::isValidValue(ParsedValue)) {
+      Error(getLoc(), "invalid reglist encoding");
+      return ParseStatus::Failure;
+    }
+    Lexer.Lex();
+    // Valid cast, as checked above
+    Res = RegList{static_cast<uint32_t>(ParsedValue)};
+  } else {
+    if (Lexer.isNot(AsmToken::TokenKind::Identifier))
+      return ParseStatus::NoMatch;
+    llvm::SmallVector<AsmToken> Lexed{};
+    auto errorAndClean = [&Lexed, &Lexer, this](llvm::StringRef error) {
+      auto Loc = Lexer.getLoc();
+      for (auto &Token : llvm::reverse(Lexed))
+        Lexer.UnLex(Token);
+      Error(Loc, error);
+    };
+    auto continueParsing{true};
+    while (continueParsing) {
+      continueParsing = false;
+      if (Lexer.isNot(AsmToken::TokenKind::Identifier)) {
+        errorAndClean("expecting register identifier");
+        return ParseStatus::Failure;
+      }
+      StringRef Name = getLexer().getTok().getIdentifier();
+      MCRegister Reg = MatchRegisterName(Name);
+      if (!RegList::isValidRegID(Reg)) {
+        errorAndClean("expecting valid disposable register id");
+        return ParseStatus::Failure;
+      }
+      Res.setRegister(Reg);
+      Lexed.push_back(Lexer.getTok());
+      Lexer.Lex();
+      if (Lexer.is(AsmToken::Comma)) {
+        AsmToken CommaTok = Lexer.getTok();
+        Lexer.Lex();
+        if (Lexer.is(AsmToken::Identifier)) {
+          Lexed.push_back(CommaTok);
+          continueParsing = true;
+        } else {
+          /// We have an other operand after the list
+          /// which is not part of the list
+          Lexer.UnLex(CommaTok);
+        }
+      }
+    }
+    endLoc = Lexed.back().getEndLoc();
+  }
+  Operands.push_back(RH850Operand::createRegList(Res, startLoc, endLoc));
+  return ParseStatus::Success;
+}
+
+ParseStatus RH850AsmParser::tryParseBracketedReg(OperandVector &Operands) {
+  MCAsmLexer &Lexer = getLexer();
+  auto StartLoc = Lexer.getLoc();
+  if (Lexer.isNot(AsmToken::TokenKind::LBrac))
+    return ParseStatus::NoMatch;
+  llvm::SmallVector<AsmToken> Lexed{};
+  auto errorAndClean = [&Lexed, &Lexer, this](llvm::StringRef error) {
+    auto Loc = Lexer.getLoc();
+    for (auto &Token : llvm::reverse(Lexed))
+      Lexer.UnLex(Token);
+    Error(Loc, error);
+  };
+  Lexed.push_back(Lexer.getTok());
+  Lexer.Lex();
+  if (Lexer.isNot(AsmToken::TokenKind::Identifier)) {
+    errorAndClean("expecting register identifier");
+    return ParseStatus::Failure;
+  }
+  Lexed.push_back(Lexer.getTok());
+  StringRef Name = Lexed.back().getIdentifier();
+  MCRegister Reg = MatchRegisterName(Name);
+  Lexer.Lex();
+  if (!Reg) {
+    errorAndClean("expecting valid register id");
+    return ParseStatus::Failure;
+  }
+  if (Lexer.isNot(AsmToken::TokenKind::RBrac)) {
+    errorAndClean("expecting closing bracket");
+    return ParseStatus::Failure;
+  }
+  SMLoc EndLoc = Lexer.getTok().getEndLoc();
+  Lexer.Lex();
+  Operands.push_back(RH850Operand::createBracketedReg(Reg, StartLoc, EndLoc));
+  return ParseStatus::Success;
+}
+
 template <uint8_t BW>
 ParseStatus RH850AsmParser::tryParseDisp(OperandVector &Operands) {
   DispType Type = DispType::ConstexprFactory<BW>();
@@ -475,9 +616,9 @@ bool RH850AsmParser::parseInstruction(ParseInstructionInfo &Info,
   // First operand is token for instruction
   Operands.push_back(RH850Operand::createToken(Name, NameLoc));
 
-  MCAsmLexer &lexer = getLexer();
+  MCAsmLexer &Lexer = getLexer();
   // If there are no more operands, then finish
-  if (lexer.is(AsmToken::EndOfStatement)) {
+  if (Lexer.is(AsmToken::EndOfStatement)) {
     getParser().Lex(); // Consume the EndOfStatement.
     return false;
   }

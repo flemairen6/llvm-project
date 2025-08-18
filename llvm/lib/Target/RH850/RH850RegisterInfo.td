@@ -75,12 +75,15 @@ def R31 : RH850GPRegister<31, ["lp"]>;
 
 def I32 : RegisterClass<"RH850", [i32], 32, (add
   R0, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15,
-  R16, R17, R18, R19, R20, R21, R22,  R23, R24, R25,
+  R16, R17, R18, R19, R20, R21, R22, R23, R24, R25,
   R26, R27, R28, R29)>;
 
 // R0 can be used as source but not as destination
 def I32Dest : RegisterClass<"RH850", [i32], 32, (add
   R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16,
-  R17, R18, R19, R20, R21, R22,  R23, R24, R25, R26,
+  R17, R18, R19, R20, R21, R22, R23, R24, R25, R26,
   R27, R28, R29)>;
+
+def SavableRestorable : RegisterClass<"RH850", [i32], 32, (add
+  R20, R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R31)>;
 }
