@@ -71,5 +71,12 @@ void RH850InstPrinter::printBracketedReg(const MCInst *MI, uint64_t OpNo,
   MCRegister Reg = Op.getReg();
   O << "[" << getRegisterName(Reg) << "]";
 }
+
+void RH850InstPrinter::printPosWidth(const MCInst *MI, uint64_t OpNo,
+                                         raw_ostream &O) {
+  auto Flag = static_cast<uint32_t>(MI->getOperand(OpNo).getImm());
+  auto Operand = RH850::PosWidthOp::FromFlag(Flag);
+  O << ((int) Operand.getLSBPos()) << ", " << ((int) Operand.getWidth());
+}
 #define PRINT_ALIAS_INSTR
 #include "RH850GenAsmWriter.inc"

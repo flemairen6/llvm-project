@@ -18,6 +18,7 @@
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/Support/DataTypes.h"
 #include <cassert>
+#include <cstdint>
 #include <memory>
 
 // Defines symbolic names for RH850 registers.  This defines a mapping from
@@ -110,6 +111,63 @@ private:
   ();
 
   uint32_t Flag;
+};
+
+///
+/// Store a width and position of a range, for the Bins instruction.
+///
+class PosWidthOp {
+private:
+  static constexpr uint8_t MSBPosLowBitsShift = 6;
+  static constexpr uint8_t LSBPosLowBitsShift = 2;
+  PosWidthOp():Flag(0){}
+public:
+  static constexpr bool isValid(int64_t Pos, int64_t Width) {
+    return Pos < 32 && Width > 0 && (Pos + Width - 1) < 32;
+  }
+
+  static constexpr bool isValidFlag(uint32_t Flag) {
+    return !(Flag & ~uint32_t{(1 << 10) - 1}) && (Flag & 3) != 3;
+  }
+
+  static PosWidthOp FromFlag(uint32_t Flag) {
+    assert(isValidFlag(Flag));
+    PosWidthOp Res{};
+    Res.Flag = Flag;
+    return Res;
+  }
+
+  PosWidthOp(int64_t Pos, int64_t Width) : Flag{0} {
+    assert(isValid(Pos, Width));
+    uint32_t MSBPos = Pos + Width - 1;
+    Flag |= (MSBPos & 0xF) << MSBPosLowBitsShift;
+    Flag |= (Pos & 0xF) << LSBPosLowBitsShift;
+    uint8_t MSBEncoding;
+    if (MSBPos >= 16) {
+      MSBEncoding = Pos >= 16 ? 0 : 1;
+    } else {
+      MSBEncoding = 2;
+    }
+    Flag |= MSBEncoding;
+  }
+
+  inline uint8_t getMSBPos() const {
+    return (Flag >> MSBPosLowBitsShift) | 16 * (!(Flag & 2));
+  }
+
+  inline uint8_t getLSBPos() const {
+    return ((Flag >> LSBPosLowBitsShift) & 0XF)  | 16 * ((Flag & 3) == 0);
+  }
+
+  inline uint8_t getWidth() const {
+    return getMSBPos() - getLSBPos() + 1;
+  }
+
+  inline uint16_t getFlag() const {
+    return Flag;
+  }
+private:
+uint16_t Flag;
 };
 
 } // namespace RH850

@@ -30,6 +30,7 @@ public:
   bool printAliasInstr(const MCInst *MI, uint64_t Address, raw_ostream &OS);
   void printRegisterList(const MCInst *MI, uint64_t OpNo, raw_ostream &OS);
   void printBracketedReg(const MCInst *MI, uint64_t OpNo, raw_ostream &OS);
+  void printPosWidth(const MCInst *MI, uint64_t OpNo, raw_ostream &OS);
   static const char *getRegisterName(MCRegister Reg);
 };
 } // namespace llvm

@@ -16,6 +16,21 @@ let Defs = [SR] in {
   def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000>;
   def And : BinaryRegRegOp<"and", 0b001010>;
   def AndI : BinaryRegRegUnsignedImmOp<"andi", 0b110110>;
+
+  def Bins : ExtRegInstr {
+    let opCode = 0b111111;
+    let OutOperandList = (outs I32Dest: $dst);
+    let InOperandList = (ins I32:$reg0, BitRangeOperand:$range, I32:$reg1);
+    let AsmString = "bins $reg0, $range, $reg1";
+    bits<10> range;
+    let subOpCode{14-11} = range{9-6};
+    let subOpCode{10} = range{5};
+    let subOpCode{9-6} = 0b0001;
+    let subOpCode{5-4} = range{1-0};
+    let subOpCode{3} = 1;
+    let subOpCode{2-0} = range{4-2};
+  }
+
   def Bsh : BinaryRegSubSubOp<"bsh", 0b111111, 0b00000, 0b0110100001>;
   def Bsw : BinaryRegSubSubOp<"bsw", 0b111111, 0b00000, 0b0110100010>;
   def Clipb : BinaryRegSubOp<"clip.b", 0b111111, 0b000000000000100>;

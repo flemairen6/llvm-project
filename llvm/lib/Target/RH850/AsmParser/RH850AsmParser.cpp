@@ -41,6 +41,7 @@
 using namespace llvm;
 
 using llvm::RH850::RegList;
+using llvm::RH850::PosWidthOp;
 
 #define DEBUG_TYPE "rh850-asm-parser"
 
@@ -178,7 +179,7 @@ private:
   using Immediate = TypedNumeric<ImmediateType>;
 
   using content_t =
-      std::variant<RegisterInfo, Token, Mem, Immediate, Disp, RegList>;
+      std::variant<RegisterInfo, Token, Mem, Immediate, Disp, RegList, PosWidthOp>;
 
   content_t OpPayload;
 
@@ -210,6 +211,8 @@ public:
 
   int64_t getRegList() const { return get<RegList>(OpPayload).getFlag(); }
 
+  int64_t getPosWidth() const { return get<PosWidthOp>(OpPayload).getFlag(); }
+
   int64_t getImm() const { return get<Immediate>(OpPayload).Value; }
 
   int64_t getDisp() const { return get<Disp>(OpPayload).Value; }
@@ -236,6 +239,8 @@ public:
   bool isImm() const override { return isStoredType<Immediate>(); }
 
   bool isDisp() const { return isStoredType<Disp>(); }
+
+  bool isPosWidth() const { return isStoredType<PosWidthOp>(); }
 
   inline bool isImmOfKind(ImmediateType Type) const {
     return isImm() && get<Immediate>(OpPayload).Type == Type;
@@ -331,6 +336,11 @@ public:
     Inst.addOperand(MCOperand::createImm(getRegList()));
   }
 
+  void addPosWidthOperands(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getPosWidth()));
+  }
+
   static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type,
                                                  SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
@@ -358,6 +368,11 @@ public:
   static std::unique_ptr<RH850Operand> createBracketedReg(MCRegister Reg,
                                                           SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(RegisterInfo{Reg, true}, S, E);
+  }
+
+  static std::unique_ptr<RH850Operand> createPosOp(int64_t Pos, int64_t Width,
+                                                          SMLoc S, SMLoc E) {
+    return std::make_unique<RH850Operand>(PosWidthOp{Pos, Width}, S, E);
   }
 };
 
@@ -416,6 +431,8 @@ private:
   inline ParseStatus tryParseImmXBits32(OperandVector &Operands);
 
   inline ParseStatus tryParseRegList(OperandVector &Operands);
+
+  inline ParseStatus tryParsePosWidth(OperandVector &Operands);
 
   inline ParseStatus tryParseBracketedReg(OperandVector &Operands);
 
@@ -520,6 +537,42 @@ template <uint8_t BW, SignSema S>
 ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
   ImmediateType Type = ImmediateType::ConstexprFactory<BW, S>();
   return parseInt<ImmediateType, RH850Operand::createImm>(Type, Operands);
+}
+
+ParseStatus RH850AsmParser::tryParsePosWidth(OperandVector &Operands) {
+  MCAsmLexer &Lexer = getLexer();
+  if (Lexer.isNot(AsmToken::TokenKind::Integer))
+    return ParseStatus::NoMatch;
+  llvm::SmallVector<AsmToken> Lexed{};
+  auto errorAndClean = [&Lexed, &Lexer, this](llvm::StringRef error) {
+    auto Loc = Lexer.getLoc();
+    for (auto &Token : llvm::reverse(Lexed))
+      Lexer.UnLex(Token);
+    Error(Loc, error);
+  };
+  Lexed.push_back(Lexer.getTok());
+  Lexer.Lex();
+  if (Lexer.isNot(AsmToken::TokenKind::Comma)) {
+    errorAndClean("expecting a comma");
+    return ParseStatus::Failure;
+  }
+  Lexed.push_back(Lexer.getTok());
+  Lexer.Lex();
+  if (Lexer.isNot(AsmToken::TokenKind::Integer)) {
+    errorAndClean("expecting an integer");
+    return ParseStatus::Failure;
+  }
+  Lexed.push_back(Lexer.getTok());
+  auto Pos = Lexed[0].getIntVal();
+  auto Width = Lexed.back().getIntVal();
+  Lexer.Lex();
+  if (!PosWidthOp::isValid(Pos, Width)) {
+    errorAndClean("invalid position or width");
+    return ParseStatus::Failure;
+  }
+  Operands.push_back(RH850Operand::createPosOp(Pos, Width, Lexed[0].getLoc(),
+                                               Lexed.back().getEndLoc()));
+  return ParseStatus::Success;
 }
 
 ParseStatus RH850AsmParser::tryParseRegList(OperandVector &Operands) {

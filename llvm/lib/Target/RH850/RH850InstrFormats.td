@@ -52,6 +52,14 @@ def Disp22 : AsmOperandClass {
   let SuperClasses = [Disp32];
 }
 
+// Necessary for BINS instruction
+// This immediate encodes the two position of the range as
+// Position and Width
+def PosWidth : AsmOperandClass {
+  let Name = "PosWidth";
+  let ParserMethod = "tryParsePosWidth";
+}
+
 def Disp17 : AsmOperandClass {
   let Name = "Disp17";
   let ParserMethod = "tryParseDisp<17>";
@@ -82,6 +90,18 @@ def RH850RegList : Operand<i32> {
   let ParserMatchClass = RegListAsmOperand;
   let PrintMethod = "printRegisterList";
   let DecoderMethod = "DecodeRegListOperand";
+}
+
+// Encoded as MMMMKLLL[SubOpCode]
+// (meaning from renesas pattern)
+// With SubOpCode:
+// - 00 if msb >= 16 && lsb >= 16
+// - 01 if msb >= 16 && lsb < 16
+// - 10 if msb < 16 && lsb < 16
+def BitRangeOperand : Operand<i32> {
+  let ParserMatchClass = PosWidth;
+  let PrintMethod = "printPosWidth";
+  let DecoderMethod = "DecodeBitRangeOperand";
 }
 
 class BracketRegOperand<RegisterClass regclass> : RegisterOperand<regclass> {
