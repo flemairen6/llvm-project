@@ -205,3 +205,20 @@ def JmpXV : Jump48BitsInstr {
   let dispHigh = disp32{16-31};
   let dispLow = disp32{0-15};
 }
+
+def Loop : RH850Instruction {
+  bits<32> Inst;
+  bits<16> disp;
+  bits<5> reg;
+  // By the official documentation, there is no restriction
+  // on which register to use.
+  // FIXME: Double check that it is true since it sounds wrong
+  let InOperandList = (ins I32: $reg, i32_disp16: $disp);
+  let OutOperandList = (outs I32: $dst);
+  let AsmString = "loop $reg, $disp";
+  let Inst{31-21} = 0b00000110111;
+  let Inst{20-16} = reg;
+  let Inst{15-0} = disp;
+  let Inst{0} = 1;
+  let Constraints = "$dst = $reg";
+}
