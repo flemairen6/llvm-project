@@ -41,6 +41,12 @@ def Imm16BitsI32U : AsmOperandClass {
   let SuperClasses = [ImmAsmOperand];
 }
 
+def Imm32BitsI32s : AsmOperandClass {
+  let Name = "Imm32BitsI32Signed";
+  let ParserMethod = "tryParseImmXBits32<32, SignSema::Signed>";
+  let SuperClasses = [ImmAsmOperand];
+}
+
 def Disp32 : AsmOperandClass {
   let Name = "Disp32";
   let ParserMethod = "tryParseDisp<32>";
@@ -131,6 +137,10 @@ def i32_16bitsImmediateSigned : Operand<i32> {
 
 def i32_16bitsImmediateUnsigned : Operand<i32> {
   let ParserMatchClass = Imm16BitsI32U;
+}
+
+def i32_32bitsImmediateSigned : Operand<i32> {
+  let ParserMatchClass = Imm32BitsI32s;
 }
 
 def i32_disp32 : Operand<i32> {

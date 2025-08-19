@@ -1,8 +1,6 @@
 # RUN: llvm-mc -triple=rh850 -show-encoding %s \
 # RUN:        | FileCheck %s
 
-### 9 bits offset
-
 #CHECK: bins r8, 17, 9, r14
 # LSB: 17, MSB: 25, State encoding : 0
 #CHECK: [0xe8,0x77,0x92,0x90]

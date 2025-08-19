@@ -146,6 +146,8 @@ constexpr ImmediateType Unsigned16BitImm32 =
     ImmediateType::ConstexprFactory<16, SignSema::Unsigned>();
 constexpr ImmediateType Unsigned6BitImm32 =
     ImmediateType::ConstexprFactory<6, SignSema::Unsigned>();
+constexpr ImmediateType Signed32BitImm32 =
+    ImmediateType::ConstexprFactory<32, SignSema::Signed>();
 
 constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
 constexpr DispType Disp16Type = DispType::ConstexprFactory<16>();
@@ -262,6 +264,8 @@ public:
     return isImmOfKind(Unsigned16BitImm32);
   }
 
+  bool isImm32BitsI32Signed() const { return isImmOfKind(Signed32BitImm32); }
+
   bool isDisp9() const { return isDispOfKind(Disp9Type); }
 
   bool isDisp16() const { return isDispOfKind(Disp16Type); }
@@ -328,6 +332,10 @@ public:
   }
 
   void addImm16BitsI32UnsignedOperands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
+  }
+
+  void addImm32BitsI32SignedOperands(MCInst &Inst, unsigned N) const {
     addImmOperand(Inst, N);
   }
 

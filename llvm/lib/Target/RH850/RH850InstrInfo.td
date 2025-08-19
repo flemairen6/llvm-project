@@ -65,6 +65,20 @@ defm Cmovi : BinaryCondImmReqToReq<"cmov", 0b111111, 0b011000, AllConds>; // Cmo
 defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
+
+def MovRegReg : BinaryRegRegOp<"mov", 0b000000>;
+def MovImm5Reg : BinaryRegImmOp<"mov", 0b010000>;
+def MovImm32Reg : Jump48BitsInstr {
+  let OutOperandList = (outs I32Dest: $reg1);
+  let InOperandList = (ins i32_32bitsImmediateSigned:$imm32);
+  let AsmString = "mov.l $imm32, $reg1";
+  bits<32> imm32;
+  let reg0 = 0b00000;
+  let opCode = 0b110001;
+  let dispHigh = imm32{31-16};
+  let dispLow = imm32{15-0};
+}
+
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100, AllCondsButSaturate>;
 
 def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
