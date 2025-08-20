@@ -550,6 +550,10 @@ class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore32BitsInstr {
   let Constraints = "$dst = $src2";
 }
 
+class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bits<1> Constraint> : Load16BitsOp<mnemonic, opCodeBits> {
+  let subOpCode = Constraint;
+}
+
 //-------------------------------------------------------------------//
 // Format VIII
 //-------------------------------------------------------------------//
@@ -775,6 +779,25 @@ class Load48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, 
   let dispHigh = disp23{22-7};
   let Constraints = "$dst = $src1";
 }
+
+class Load48Bits5BitsSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<5> subOpCode1Bits> : RH850Instruction {
+  bits<48> Inst;
+  bits<23> disp23;
+  bits<5> src0;
+  bits<5> src1;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_23bitsImmediateUnsigned:$disp23, I32:$src0, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $disp23, $src0, $src1");
+  let Constraints = "$dst = $src1";
+  let Inst{47-43} = subOpCode0Bits;
+  let Inst{42-37} = opCodeBits;
+  let Inst{36-32} = src0;
+  let Inst{31-27} = src1;
+  let Inst{26-21} = disp23{6-1};
+  let Inst{20-16} = subOpCode1Bits;
+  let Inst{15-0} = disp23{22-7};
+}
+
 
 //-------------------------------------------------------------------//
 // Other formats

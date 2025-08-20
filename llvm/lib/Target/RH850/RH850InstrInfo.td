@@ -87,13 +87,26 @@ def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
 def JarlXI : TwoRegsFormatXIOp<"jarl", 0b111111, 0b0010110000, 0b11000>;
 def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
 def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;
-def LdbVII: Load16BitsOp<"ld.b", 0b111000>;
-def LdbXIP: TwoRegsPosFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00010>;
-def LdbXIN: TwoRegsNegFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00100>;
-def LdbXIV: Load48BitsOp<"ld.b.l", 0b111100, 0b00000, 0b0101>;
-def LdbuXIP: TwoRegsPosFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00011>;
-def LdbuXIN: TwoRegsNegFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00101>;
-def LdbuXIV: Load48BitsOp<"ld.bu.l", 0b111101, 0b00000, 0b0101>;
+def LdbVII : Load16BitsOp<"ld.b", 0b111000>;
+def LdbXIP : TwoRegsPosFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00010>;
+def LdbXIN : TwoRegsNegFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00100>;
+def LdbXIV : Load48BitsOp<"ld.b.l", 0b111100, 0b00000, 0b0101>;
+def LdbuXIP : TwoRegsPosFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00011>;
+def LdbuXIN : TwoRegsNegFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00101>;
+def LdbuXIV : Load48BitsOp<"ld.bu.l", 0b111101, 0b00000, 0b0101>;
+def Lddw : Load48Bits5BitsSubOp<"ld.dw", 0b111101, 0b00000, 0b01001>;
+def LdhVII: Load16BitsConstraintOp<"ld.h", 0b111001, 0b0>;
+def LdhXIV : Load48Bits5BitsSubOp<"ld.h.l", 0b111100, 0b00000, 0b00111>;
+def LdhXIP : TwoRegsPosFormatXIOp<"ld.h", 0b111111, 0b0110111010, 0b00010>;
+def LdhXIN : TwoRegsNegFormatXIOp<"ld.h", 0b111111, 0b0110111010, 0b00100>;
+def LdhuVII: Load16BitsConstraintOp<"ld.hu", 0b111111, 0b1>;
+def LdhuXIV : Load48Bits5BitsSubOp<"ld.hu.l", 0b111101, 0b00000, 0b00111>;
+def LdhuXIP : TwoRegsPosFormatXIOp<"ld.hu", 0b111111, 0b0110111010, 0b00010>;
+def LdhuXIN : TwoRegsNegFormatXIOp<"ld.hu", 0b111111, 0b0110111010, 0b00100>;
+def LdwVII : Load16BitsConstraintOp<"ld.w", 0b111001, 0b1>;
+def LdwXIV : Load48Bits5BitsSubOp<"ld.w.l", 0b111100, 0b00000, 0b01001>;
+def LdwXIP : TwoRegsPosFormatXIOp<"ld.w", 0b111111, 0b0110111100, 0b00010>;
+def LdwXIN : TwoRegsNegFormatXIOp<"ld.w", 0b111111, 0b0110111100, 0b00100>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
@@ -276,21 +289,4 @@ def LdbuVII : RH850Instruction {
   let Inst{15-1} = disp16{15-1};
   let Inst{0} = 1;
   let Constraints = "$dst = $src2";
-}
-
-def Lddw : RH850Instruction {
-  bits<48> Inst;
-  bits<23> disp23;
-  bits<5> src0;
-  bits<5> src1;
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins i32_23bitsImmediateUnsigned:$disp23, I32:$src0, I32:$src1);
-  let AsmString = "ld.dw $disp23, $src0, $src1";
-  let Constraints = "$dst = $src1";
-  let Inst{47-37} = 0b00000111101;
-  let Inst{36-32} = src0;
-  let Inst{31-27} = src1;
-  let Inst{26-21} = disp23{6-1};
-  let Inst{20-16} = 0b01001;
-  let Inst{15-0} = disp23{22-7};
 }
