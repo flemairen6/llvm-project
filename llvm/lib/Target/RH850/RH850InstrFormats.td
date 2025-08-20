@@ -783,3 +783,27 @@ multiclass BinaryOrTernaryDispOp<string mnemonic, bits<6> opCodeBits, bits<6> op
     def Regs : BinaryRegSubOp<mnemonic, opCodeRegs, subOpCodeRegs>;
   }
 }
+
+multiclass MulLike<string mnemonic, bits<6> ImmVsubOpCode, bits<10> RegVsubOpCode> {
+  def RegReg : ThreeRegInstr {
+  let OutOperandList = (outs I32Dest: $reg2, I32Dest: $reg3);
+  let InOperandList = (ins I32:$reg0, I32: $reg1);
+  let AsmString = mnemonic # " $reg0, $reg1, $reg2";
+  let subOpCode = RegVsubOpCode;
+  let Constraints = "$reg3 = $reg1";
+  let opCode = 0b111111;
+}
+
+def ImmReg : ExtSubOpcodeInstr {
+  let OutOperandList = (outs I32Dest: $reg1, I32Dest: $reg2);
+  let InOperandList = (ins Imm9SOperand:$imm, I32: $reg0);
+  let AsmString = mnemonic # " $imm, $reg0, $reg1";
+  bits<9> imm;
+  let subOpCode0 = imm{4-0};
+  let subOpCode1{9-5} = ImmVsubOpCode{5-1};
+  let subOpCode1{4-1} = imm{8-5};
+  let subOpCode1{0} = ImmVsubOpCode{0};
+  let Constraints = "$reg2 = $reg0";
+  let opCode = 0b111111;
+}
+}
