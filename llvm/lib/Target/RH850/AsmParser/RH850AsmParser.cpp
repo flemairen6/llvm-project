@@ -32,6 +32,7 @@
 #include "llvm/Support/SMLoc.h"
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -137,21 +138,6 @@ bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
   return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
 }
 
-constexpr ImmediateType Unsigned3BitImm32 =
-    ImmediateType::ConstexprFactory<3, SignSema::Unsigned>();
-constexpr ImmediateType Signed5BitImm32 =
-    ImmediateType::ConstexprFactory<5, SignSema::Signed>();
-constexpr ImmediateType Signed16BitImm32 =
-    ImmediateType::ConstexprFactory<16, SignSema::Signed>();
-constexpr ImmediateType Unsigned16BitImm32 =
-    ImmediateType::ConstexprFactory<16, SignSema::Unsigned>();
-constexpr ImmediateType Unsigned23BitImm32 =
-    ImmediateType::ConstexprFactory<23, SignSema::Unsigned>();
-constexpr ImmediateType Unsigned6BitImm32 =
-    ImmediateType::ConstexprFactory<6, SignSema::Unsigned>();
-constexpr ImmediateType Signed32BitImm32 =
-    ImmediateType::ConstexprFactory<32, SignSema::Signed>();
-
 constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
 constexpr DispType Disp16Type = DispType::ConstexprFactory<16>();
 constexpr DispType Disp17Type = DispType::ConstexprFactory<17>();
@@ -200,17 +186,17 @@ private:
     llvm_unreachable("printer not yet implemented");
   }
 
-  inline void addImmOperand(MCInst &Inst, unsigned N) const {
-    assert(N == 1 && "Invalid number of operands!");
-    Inst.addOperand(MCOperand::createImm(getImm()));
-  }
-
   inline void addDispOperand(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createImm(getDisp()));
   }
 
 public:
+  inline void addImmOperand(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getImm()));
+  }
+
   MCRegister getReg() const override {
     return get<RegisterInfo>(OpPayload).Reg;
   }
@@ -266,23 +252,12 @@ public:
     return isDisp() && get<Disp>(OpPayload).Type == Type;
   }
 
-  bool isImm3BitsI32() const { return isImmOfKind(Unsigned3BitImm32); }
 
-  bool isImm5BitsI32() const { return isImmOfKind(Signed5BitImm32); }
-
-  bool isImm6BitsI32U() const { return isImmOfKind(Unsigned6BitImm32); }
-
-  bool isImm16BitsI32Signed() const { return isImmOfKind(Signed16BitImm32); }
-
-  bool isImm16BitsI32Unsigned() const {
-    return isImmOfKind(Unsigned16BitImm32);
+  template<size_t width, SignSema sema>
+  bool isImm() const {
+    constexpr ImmediateType TargetType = ImmediateType::ConstexprFactory<width, sema>();
+    return isImmOfKind(TargetType);
   }
-
-  bool isImm23BitsI32Unsigned() const {
-    return isImmOfKind(Unsigned23BitImm32);
-  }
-
-  bool isImm32BitsI32Signed() const { return isImmOfKind(Signed32BitImm32); }
 
   bool isDisp9() const { return isDispOfKind(Disp9Type); }
 
@@ -339,34 +314,6 @@ public:
 
   void addDisp32Operands(MCInst &Inst, unsigned N) const {
     addDispOperand(Inst, N);
-  }
-
-  void addImm3BitsI32Operands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm5BitsI32Operands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm6BitsI32UOperands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm16BitsI32SignedOperands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm16BitsI32UnsignedOperands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm23BitsI32UnsignedOperands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
-  }
-
-  void addImm32BitsI32SignedOperands(MCInst &Inst, unsigned N) const {
-    addImmOperand(Inst, N);
   }
 
   void addRegListOperands(MCInst &Inst, unsigned N) const {

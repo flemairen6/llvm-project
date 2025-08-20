@@ -72,7 +72,7 @@ def MovRegReg : BinaryRegRegOp<"mov", 0b000000>;
 def MovImm5Reg : BinaryRegImmOp<"mov", 0b010000>;
 def MovImm32Reg : Jump48BitsInstr {
   let OutOperandList = (outs I32Dest: $reg1);
-  let InOperandList = (ins i32_32bitsImmediateSigned:$imm32);
+  let InOperandList = (ins Imm32SOperand:$imm32);
   let AsmString = "mov.l $imm32, $reg1";
   bits<32> imm32;
   let reg0 = 0b00000;
@@ -147,7 +147,7 @@ def BR : CondAliasMnemonic<"b", "r", "t">;
 def CallT : RH850Instruction {
   bits<16> Inst;
   bits<6> imm;
-  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm);
+  let InOperandList = (ins Imm6UOperand: $imm);
   let OutOperandList = (outs);
   let AsmString = "callt $imm";
   let Inst{15-6} = 0b0000001000;
@@ -158,7 +158,7 @@ def Dispose : RH850Instruction {
   bits<32> Inst;
   bits<5> imm;
   bits<12> reglist;
-  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm, RH850RegList: $reglist);
+  let InOperandList = (ins Imm6UOperand: $imm, RH850RegList: $reglist);
   let OutOperandList = (outs);
   let AsmString = "dispose $imm, $reglist";
   let Inst{31-22} = 0b0000011001;
@@ -172,7 +172,7 @@ def DisposeReg : RH850Instruction {
   bits<5> imm;
   bits<5> reg;
   bits<12> reglist;
-  let InOperandList = (ins i32_6bitsImmediateUnsigned: $imm,
+  let InOperandList = (ins Imm6UOperand: $imm,
                            RH850RegList: $reglist,
                            BracketedI32Dest: $reg);
   let OutOperandList = (outs);
