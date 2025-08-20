@@ -46,6 +46,7 @@ class RH850DispOp<int bitwidth> : Operand<i32> {
 def Imm3UOperand : RH850ImmediateOp<3, Unsigned>;
 def Imm5SOperand : RH850ImmediateOp<5, Signed>;
 def Imm6UOperand : RH850ImmediateOp<6, Unsigned>;
+def Imm9SOperand : RH850ImmediateOp<9, Signed>;
 def Imm16SOperand : RH850ImmediateOp<16, Signed>;
 def Imm16UOperand : RH850ImmediateOp<16, Unsigned>;
 def Imm23UOperand : RH850ImmediateOp<23, Unsigned>;
@@ -625,7 +626,6 @@ multiclass BinaryCondReqReqToReq<
     }
   }
 }
-
 
 class RegRegExtInst <string mnemonic,
                      bits<6> opCode,

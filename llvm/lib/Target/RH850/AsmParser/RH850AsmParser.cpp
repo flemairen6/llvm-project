@@ -246,7 +246,6 @@ public:
     return isDisp() && get<Disp>(OpPayload).Type == Type;
   }
 
-
   template<size_t width, SignSema sema>
   bool isImm() const {
     constexpr ImmediateType TargetType = ImmediateType::ConstexprFactory<width, sema>();

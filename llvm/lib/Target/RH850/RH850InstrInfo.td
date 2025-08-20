@@ -64,7 +64,6 @@ defm Cmov : BinaryCondReqReqToReq<"cmov", 0b111111, 0b011001, AllConds>; // Cmov
 defm Cmovi : BinaryCondImmReqToReq<"cmov", 0b111111, 0b011000, AllConds>; // Cmov using imm/reg/reg args
 defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
-defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 
 def MovEA : BinaryRegRegSignedImmOp<"movea", 0b110001>;
 def MovHi : BinaryRegRegSignedImmOp<"movhi", 0b110010>;
@@ -80,6 +79,30 @@ def MovImm32Reg : Jump48BitsInstr {
   let dispHigh = imm32{31-16};
   let dispLow = imm32{15-0};
 }
+
+def MulRegReg : ThreeRegInstr {
+  let OutOperandList = (outs I32Dest: $reg2, I32Dest: $reg3);
+  let InOperandList = (ins I32:$reg0, I32: $reg1);
+  let AsmString = "mul $reg0, $reg1, $reg2";
+  let subOpCode = 0b0100010000;
+  let Constraints = "$reg3 = $reg1";
+  let opCode = 0b111111;
+}
+
+def MulImmReg : ExtSubOpcodeInstr {
+  let OutOperandList = (outs I32Dest: $reg1, I32Dest: $reg2);
+  let InOperandList = (ins Imm9SOperand:$imm, I32: $reg0);
+  let AsmString = "mul $imm, $reg0, $reg1";
+  bits<9> imm;
+  let subOpCode0 = imm{4-0};
+  let subOpCode1{9-5} = 0b01001;
+  let subOpCode1{4-1} = imm{8-5};
+  let subOpCode1{0} = 0;
+  let Constraints = "$reg2 = $reg0";
+  let opCode = 0b111111;
+}
+
+defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100, AllCondsButSaturate>;
 
