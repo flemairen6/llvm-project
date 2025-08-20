@@ -120,6 +120,7 @@ class BracketRegOperandNeg<RegisterClass regclass> : RegisterOperand<regclass> {
   let PrintMethod = "printBracketedReg<'-'>";
 }
 
+def BracketedI32 : BracketRegOperand<I32>;
 def BracketedI32Dest : BracketRegOperand<I32Dest>;
 def BracketedPosI32Dest : BracketRegOperandPos<I32Dest>;
 def BracketedNegI32Dest : BracketRegOperandNeg<I32Dest>;
@@ -481,6 +482,20 @@ class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore32BitsInstr {
 
 class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bits<1> Constraint> : Load16BitsOp<mnemonic, opCodeBits> {
   let subOpCode = Constraint;
+}
+
+class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
+  bits<32> Inst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins BracketedI32:$src1, I32: $src2);
+  let AsmString = !strconcat(mnemonic, " $src1, $src2");
+  bits<5> src1;
+  bits<5> src2;
+  let Inst{31-21} = opCodeBits;
+  let Inst{20-16} = src1;
+  let Inst{15-11} = src2;
+  let Inst{10-0} = subOpCodeBits;
+  let Constraints = "$dst = $src2";
 }
 
 //-------------------------------------------------------------------//
