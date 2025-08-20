@@ -132,7 +132,7 @@ foreach cond = !listremove(AllConds, [CondT, CondN, CondP]) in {
 
 def BT : RH850Instruction {
   bits<16> Inst;
-  let InOperandList = (ins i32_disp9: $disp);
+  let InOperandList = (ins Disp9Operand: $disp);
   let OutOperandList = (outs);
   let AsmString = "bt $disp";
   bits<4> opCode;
@@ -198,7 +198,7 @@ def JarlV : RH850Instruction {
   bits<32> Inst;
   bits<5> reg;
   bits<22> disp;
-  let InOperandList = (ins i32_disp22: $disp, I32: $reg);
+  let InOperandList = (ins Disp22Operand: $disp, I32: $reg);
   let OutOperandList = (outs I32Dest: $dst);
   let AsmString = "jarl $disp, $reg";
   let Inst{31-27} = reg;
@@ -210,7 +210,7 @@ def JarlV : RH850Instruction {
 def JrV : RH850Instruction {
   bits<32> Inst;
   bits<22> disp;
-  let InOperandList = (ins i32_disp22: $disp);
+  let InOperandList = (ins Disp22Operand: $disp);
   let OutOperandList = (outs);
   let AsmString = "jr $disp";
   let Inst{31-22} = 0b0000011110;
@@ -220,7 +220,7 @@ def JrV : RH850Instruction {
 
 def JrXV : Jump48BitsInstr {
   let OutOperandList = (outs);
-  let InOperandList = (ins i32_disp32:$disp32);
+  let InOperandList = (ins Disp32Operand:$disp32);
   let AsmString = "jr.l $disp32";
   bits<32> disp32;
   let reg0 = 0b00000;
@@ -232,7 +232,7 @@ def JrXV : Jump48BitsInstr {
 
 def JarlXV : Jump48BitsInstr {
   let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins i32_disp32:$disp32, I32:$src);
+  let InOperandList = (ins Disp32Operand:$disp32, I32:$src);
   let AsmString = "jarl.l $disp32, $src";
   bits<32> disp32;
   bits<5> src;
@@ -246,7 +246,7 @@ def JarlXV : Jump48BitsInstr {
 
 def JmpXV : Jump48BitsInstr {
   let OutOperandList = (outs);
-  let InOperandList = (ins i32_disp32:$disp32, BracketedI32Dest:$src);
+  let InOperandList = (ins Disp32Operand:$disp32, BracketedI32Dest:$src);
   let AsmString = "jmp $disp32, $src";
   bits<32> disp32;
   bits<5> src;
@@ -264,7 +264,7 @@ def Loop : RH850Instruction {
   // By the official documentation, there is no restriction
   // on which register to use.
   // FIXME: Double check that it is true since it sounds wrong
-  let InOperandList = (ins I32: $reg, i32_disp16: $disp);
+  let InOperandList = (ins I32: $reg, Disp16Operand: $disp);
   let OutOperandList = (outs I32: $dst);
   let AsmString = "loop $reg, $disp";
   let Inst{31-21} = 0b00000110111;
@@ -277,7 +277,7 @@ def Loop : RH850Instruction {
 def LdbuVII : RH850Instruction {
   bits<32> Inst;
   let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins i32_disp16:$disp16, I32:$src1, I32Dest: $src2);
+  let InOperandList = (ins Disp16Operand:$disp16, I32:$src1, I32Dest: $src2);
   let AsmString = "ld.bu $disp16, $src1, $src2";
   bits<16> disp16;
   bits<5> src1;

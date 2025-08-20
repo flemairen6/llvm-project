@@ -138,12 +138,6 @@ bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
   return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
 }
 
-constexpr DispType Disp9Type = DispType::ConstexprFactory<9>();
-constexpr DispType Disp16Type = DispType::ConstexprFactory<16>();
-constexpr DispType Disp17Type = DispType::ConstexprFactory<17>();
-constexpr DispType Disp22Type = DispType::ConstexprFactory<22>();
-constexpr DispType Disp32Type = DispType::ConstexprFactory<32>();
-
 class RH850Operand : public MCParsedAsmOperand {
 private:
   struct Token {
@@ -186,12 +180,12 @@ private:
     llvm_unreachable("printer not yet implemented");
   }
 
+public:
   inline void addDispOperand(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createImm(getDisp()));
   }
 
-public:
   inline void addImmOperand(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createImm(getImm()));
@@ -259,15 +253,10 @@ public:
     return isImmOfKind(TargetType);
   }
 
-  bool isDisp9() const { return isDispOfKind(Disp9Type); }
-
-  bool isDisp16() const { return isDispOfKind(Disp16Type); }
-
-  bool isDisp17() const { return isDispOfKind(Disp17Type); }
-
-  bool isDisp22() const { return isDispOfKind(Disp22Type); }
-
-  bool isDisp32() const { return isDispOfKind(Disp32Type); }
+  template <size_t width> bool isDisp() const {
+    constexpr DispType TargetType = DispType::ConstexprFactory<width>();
+    return isDispOfKind(TargetType);
+  }
 
   SMLoc getEndLoc() const override { return EndLoc; }
 
@@ -294,26 +283,6 @@ public:
 
   void addBracketedRegNegOperands(MCInst &Inst, unsigned N) const {
     addRegOperands(Inst, N);
-  }
-
-  void addDisp9Operands(MCInst &Inst, unsigned N) const {
-    addDispOperand(Inst, N);
-  }
-
-  void addDisp16Operands(MCInst &Inst, unsigned N) const {
-    addDispOperand(Inst, N);
-  }
-
-  void addDisp17Operands(MCInst &Inst, unsigned N) const {
-    addDispOperand(Inst, N);
-  }
-
-  void addDisp22Operands(MCInst &Inst, unsigned N) const {
-    addDispOperand(Inst, N);
-  }
-
-  void addDisp32Operands(MCInst &Inst, unsigned N) const {
-    addDispOperand(Inst, N);
   }
 
   void addRegListOperands(MCInst &Inst, unsigned N) const {

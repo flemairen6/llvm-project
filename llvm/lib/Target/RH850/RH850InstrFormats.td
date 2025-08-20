@@ -26,29 +26,37 @@ class RH850ImmAsmOp<int bitwidth, Signedness signedness> : AsmOperandClass {
   let RenderMethod = "addImmOperand";
 }
 
-class RH850ImmediateOps<int bitwidth, Signedness signedness> : Operand<i32> {
+class RH850ImmediateOp<int bitwidth, Signedness signedness> : Operand<i32> {
   let ParserMatchClass = RH850ImmAsmOp<bitwidth, signedness>;
   let OperandType = "OPERAND_IMMEDIATE";
 }
 
-def Imm3UOperand : RH850ImmediateOps<3, Unsigned>;
-def Imm5SOperand : RH850ImmediateOps<5, Signed>;
-def Imm6UOperand : RH850ImmediateOps<6, Unsigned>;
-def Imm16SOperand : RH850ImmediateOps<16, Signed>;
-def Imm16UOperand : RH850ImmediateOps<16, Unsigned>;
-def Imm23UOperand : RH850ImmediateOps<23, Unsigned>;
-def Imm32SOperand : RH850ImmediateOps<32, Signed>;
-
-def Disp32 : AsmOperandClass {
-  let Name = "Disp32";
-  let ParserMethod = "tryParseDisp<32>";
+class RH850DispAsmOp<int bitwidth> : AsmOperandClass {
+  let Name = "Disp" # bitwidth;
+  let ParserMethod = "tryParseDisp<" # bitwidth #">";
+  let PredicateMethod = "isDisp<" # bitwidth # ">";
+  let RenderMethod = "addDispOperand";
 }
 
-def Disp22 : AsmOperandClass {
-  let Name = "Disp22";
-  let ParserMethod = "tryParseDisp<22>";
-  let SuperClasses = [Disp32];
+class RH850DispOp<int bitwidth> : Operand<i32> {
+  let ParserMatchClass = RH850DispAsmOp<bitwidth>;
+  let OperandType = "OPERAND_IMMEDIATE";
 }
+
+def Imm3UOperand : RH850ImmediateOp<3, Unsigned>;
+def Imm5SOperand : RH850ImmediateOp<5, Signed>;
+def Imm6UOperand : RH850ImmediateOp<6, Unsigned>;
+def Imm16SOperand : RH850ImmediateOp<16, Signed>;
+def Imm16UOperand : RH850ImmediateOp<16, Unsigned>;
+def Imm23UOperand : RH850ImmediateOp<23, Unsigned>;
+def Imm32SOperand : RH850ImmediateOp<32, Signed>;
+
+
+def Disp9Operand : RH850DispOp<9>;
+def Disp16Operand : RH850DispOp<16>;
+def Disp17Operand : RH850DispOp<17>;
+def Disp22Operand : RH850DispOp<22>;
+def Disp32Operand : RH850DispOp<32>;
 
 // Necessary for BINS instruction
 // This immediate encodes the two position of the range as
@@ -56,21 +64,6 @@ def Disp22 : AsmOperandClass {
 def PosWidth : AsmOperandClass {
   let Name = "PosWidth";
   let ParserMethod = "tryParsePosWidth";
-}
-
-def Disp17 : AsmOperandClass {
-  let Name = "Disp17";
-  let ParserMethod = "tryParseDisp<17>";
-}
-
-def Disp16 : AsmOperandClass {
-  let Name = "Disp16";
-  let ParserMethod = "tryParseDisp<16>";
-}
-
-def Disp9 : AsmOperandClass {
-  let Name = "Disp9";
-  let ParserMethod = "tryParseDisp<9>";
 }
 
 // A list of registers separated by comma. Used by dispose/restore multiple.
@@ -130,29 +123,6 @@ class BracketRegOperandNeg<RegisterClass regclass> : RegisterOperand<regclass> {
 def BracketedI32Dest : BracketRegOperand<I32Dest>;
 def BracketedPosI32Dest : BracketRegOperandPos<I32Dest>;
 def BracketedNegI32Dest : BracketRegOperandNeg<I32Dest>;
-
-
-let OperandType = "OPERAND_IMMEDIATE" in {
-def i32_disp32 : Operand<i32> {
-  let ParserMatchClass = Disp32;
-}
-
-def i32_disp22 : Operand<i32> {
-  let ParserMatchClass = Disp22;
-}
-
-def i32_disp17 : Operand<i32> {
-  let ParserMatchClass = Disp17;
-}
-
-def i32_disp16 : Operand<i32> {
-  let ParserMatchClass = Disp16;
-}
-
-def i32_disp9 : Operand<i32> {
-  let ParserMatchClass = Disp9;
-}
-}
 
 class CondAliasMnemonic<
   string mnemonic,
@@ -436,7 +406,7 @@ class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
 // Format III in the official documentation
 class CondBranchInstr<ConditionCase cond> : RH850Instruction {
   bits<16> Inst;
-  let InOperandList = (ins i32_disp9: $disp);
+  let InOperandList = (ins Disp9Operand: $disp);
   let OutOperandList = (outs);
   let AsmString = !strconcat("b", !strconcat(cond.name, ".9 $disp"));
   bits<4> opCode;
@@ -479,7 +449,7 @@ class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpIn
 
 class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
   bits<32> Inst;
-  let InOperandList = (ins i32_disp17: $disp);
+  let InOperandList = (ins Disp17Operand: $disp);
   let OutOperandList = (outs);
   let AsmString = !strconcat("b", !strconcat(cond.name, ".17 $disp"));
   bits<17> disp;
@@ -519,7 +489,7 @@ class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bits<1> Constr
 
 class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
   let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Imm3UOperand:$bit3, i32_disp16:$disp16, I32: $src0);
+  let InOperandList = (ins Imm3UOperand:$bit3, Disp16Operand:$disp16, I32: $src0);
   let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
   bits<3> bit3;
   bits<16> disp16;
