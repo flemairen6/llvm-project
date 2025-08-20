@@ -66,6 +66,8 @@ defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b0000000011
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 defm Mulh : BinaryRegRegOrImmOp<"mulh", 0b000111, 0b010111, [SR]>;
 
+def MovEA : BinaryRegRegSignedImmOp<"movea", 0b110001>;
+def MovHi : BinaryRegRegSignedImmOp<"movhi", 0b110010>;
 def MovRegReg : BinaryRegRegOp<"mov", 0b000000>;
 def MovImm5Reg : BinaryRegImmOp<"mov", 0b010000>;
 def MovImm32Reg : Jump48BitsInstr {
