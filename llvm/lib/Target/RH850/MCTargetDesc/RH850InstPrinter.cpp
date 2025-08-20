@@ -65,11 +65,14 @@ void RH850InstPrinter::printRegisterList(const MCInst *MI, uint64_t OpNo,
   }
 }
 
+template <char C>
 void RH850InstPrinter::printBracketedReg(const MCInst *MI, uint64_t OpNo,
                                          raw_ostream &O) {
   const MCOperand &Op = MI->getOperand(OpNo);
   MCRegister Reg = Op.getReg();
   O << "[" << getRegisterName(Reg) << "]";
+  if constexpr (C != 0)
+    O << C;
 }
 
 void RH850InstPrinter::printPosWidth(const MCInst *MI, uint64_t OpNo,

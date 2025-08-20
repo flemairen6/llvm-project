@@ -47,6 +47,7 @@ using llvm::RH850::PosWidthOp;
 
 namespace {
 enum struct SignSema : uint8_t { Unsigned = 0, Signed = 1 };
+enum struct RegSign : uint8_t { None = 0, Minus = 1, Plus = 2};
 
 struct ImmTypeBase {
   uint8_t const BitWidth;
@@ -144,6 +145,8 @@ constexpr ImmediateType Signed16BitImm32 =
     ImmediateType::ConstexprFactory<16, SignSema::Signed>();
 constexpr ImmediateType Unsigned16BitImm32 =
     ImmediateType::ConstexprFactory<16, SignSema::Unsigned>();
+constexpr ImmediateType Unsigned23BitImm32 =
+    ImmediateType::ConstexprFactory<23, SignSema::Unsigned>();
 constexpr ImmediateType Unsigned6BitImm32 =
     ImmediateType::ConstexprFactory<6, SignSema::Unsigned>();
 constexpr ImmediateType Signed32BitImm32 =
@@ -166,6 +169,7 @@ private:
   struct RegisterInfo {
     MCRegister Reg;
     bool IsBracketed{false};
+    RegSign Sign{RegSign::None};
   };
 
   template <typename TypeT, typename NumT = int32_t> struct TypedNumeric {
@@ -234,6 +238,16 @@ public:
            get<RegisterInfo>(OpPayload).IsBracketed;
   }
 
+  bool isBracketedRegPos() const {
+    return isBracketedReg() &&
+          get<RegisterInfo>(OpPayload).Sign == RegSign::Plus;
+  }
+
+  bool isBracketedRegNeg() const {
+    return isBracketedReg() &&
+          get<RegisterInfo>(OpPayload).Sign == RegSign::Minus;
+  }
+
   bool isRegList() const { return isStoredType<RegList>(); }
 
   bool isMem() const override { return isStoredType<Mem>(); }
@@ -264,6 +278,10 @@ public:
     return isImmOfKind(Unsigned16BitImm32);
   }
 
+  bool isImm23BitsI32Unsigned() const {
+    return isImmOfKind(Unsigned23BitImm32);
+  }
+
   bool isImm32BitsI32Signed() const { return isImmOfKind(Signed32BitImm32); }
 
   bool isDisp9() const { return isDispOfKind(Disp9Type); }
@@ -292,6 +310,14 @@ public:
   }
 
   void addBracketedRegOperands(MCInst &Inst, unsigned N) const {
+    addRegOperands(Inst, N);
+  }
+
+  void addBracketedRegPosOperands(MCInst &Inst, unsigned N) const {
+    addRegOperands(Inst, N);
+  }
+
+  void addBracketedRegNegOperands(MCInst &Inst, unsigned N) const {
     addRegOperands(Inst, N);
   }
 
@@ -335,6 +361,10 @@ public:
     addImmOperand(Inst, N);
   }
 
+  void addImm23BitsI32UnsignedOperands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
+  }
+
   void addImm32BitsI32SignedOperands(MCInst &Inst, unsigned N) const {
     addImmOperand(Inst, N);
   }
@@ -373,9 +403,9 @@ public:
     return std::make_unique<RH850Operand>(RegisterInfo{Reg, false}, S, E);
   }
 
-  static std::unique_ptr<RH850Operand> createBracketedReg(MCRegister Reg,
+  static std::unique_ptr<RH850Operand> createBracketedReg(MCRegister Reg, RegSign Rs,
                                                           SMLoc S, SMLoc E) {
-    return std::make_unique<RH850Operand>(RegisterInfo{Reg, true}, S, E);
+    return std::make_unique<RH850Operand>(RegisterInfo{Reg, true, Rs}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createPosOp(int64_t Pos, int64_t Width,
@@ -442,7 +472,8 @@ private:
 
   inline ParseStatus tryParsePosWidth(OperandVector &Operands);
 
-  inline ParseStatus tryParseBracketedReg(OperandVector &Operands);
+  template <RegSign rs = RegSign::None , AsmToken::TokenKind tk = AsmToken::TokenKind::Eof>
+  ParseStatus tryParseBracketedReg(OperandVector &Operands);
 
   template <uint8_t> inline ParseStatus tryParseDisp(OperandVector &Operands);
 
@@ -642,18 +673,22 @@ ParseStatus RH850AsmParser::tryParseRegList(OperandVector &Operands) {
   return ParseStatus::Success;
 }
 
+template <RegSign rs, AsmToken::TokenKind tk>
 ParseStatus RH850AsmParser::tryParseBracketedReg(OperandVector &Operands) {
+  llvm::SmallVector<AsmToken> Lexed{};
   MCAsmLexer &Lexer = getLexer();
   auto StartLoc = Lexer.getLoc();
-  if (Lexer.isNot(AsmToken::TokenKind::LBrac))
-    return ParseStatus::NoMatch;
-  llvm::SmallVector<AsmToken> Lexed{};
-  auto errorAndClean = [&Lexed, &Lexer, this](llvm::StringRef error) {
-    auto Loc = Lexer.getLoc();
+  auto clean = [&Lexed, &Lexer]() {
     for (auto &Token : llvm::reverse(Lexed))
       Lexer.UnLex(Token);
+  };
+  auto errorAndClean = [&Lexer, &clean, this](llvm::StringRef error) {
+    auto Loc = Lexer.getLoc();
+    clean();
     Error(Loc, error);
   };
+  if (Lexer.isNot(AsmToken::TokenKind::LBrac))
+    return ParseStatus::NoMatch;
   Lexed.push_back(Lexer.getTok());
   Lexer.Lex();
   if (Lexer.isNot(AsmToken::TokenKind::Identifier)) {
@@ -672,9 +707,17 @@ ParseStatus RH850AsmParser::tryParseBracketedReg(OperandVector &Operands) {
     errorAndClean("expecting closing bracket");
     return ParseStatus::Failure;
   }
+  if constexpr (rs != RegSign::None) {
+    Lexed.push_back(Lexer.getTok());
+    Lexer.Lex();
+    if (Lexer.isNot(tk)) {
+      clean();
+      return ParseStatus::NoMatch;
+    }
+  }
   SMLoc EndLoc = Lexer.getTok().getEndLoc();
   Lexer.Lex();
-  Operands.push_back(RH850Operand::createBracketedReg(Reg, StartLoc, EndLoc));
+  Operands.push_back(RH850Operand::createBracketedReg(Reg, rs, StartLoc, EndLoc));
   return ParseStatus::Success;
 }
 

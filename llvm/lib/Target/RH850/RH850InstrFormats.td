@@ -41,10 +41,15 @@ def Imm16BitsI32U : AsmOperandClass {
   let SuperClasses = [ImmAsmOperand];
 }
 
+def Imm23BitsI32U : AsmOperandClass {
+  let Name = "Imm23BitsI32Unsigned";
+  let ParserMethod = "tryParseImmXBits32<23, SignSema::Unsigned>";
+  let SuperClasses = [ImmAsmOperand];
+}
+
 def Imm32BitsI32s : AsmOperandClass {
   let Name = "Imm32BitsI32Signed";
   let ParserMethod = "tryParseImmXBits32<32, SignSema::Signed>";
-  let SuperClasses = [ImmAsmOperand];
 }
 
 def Disp32 : AsmOperandClass {
@@ -92,6 +97,16 @@ def BracketedRegAsmOperand : AsmOperandClass {
   let ParserMethod = "tryParseBracketedReg";
 }
 
+def BracketedRegAsmOperandPos : AsmOperandClass {
+  let Name = "BracketedRegPos";
+  let ParserMethod = "tryParseBracketedReg<RegSign::Plus, AsmToken::TokenKind::Plus>";
+}
+
+def BracketedRegAsmOperandNeg : AsmOperandClass {
+  let Name = "BracketedRegNeg";
+  let ParserMethod = "tryParseBracketedReg<RegSign::Minus, AsmToken::TokenKind::Minus>";
+}
+
 def RH850RegList : Operand<i32> {
   let ParserMatchClass = RegListAsmOperand;
   let PrintMethod = "printRegisterList";
@@ -115,7 +130,19 @@ class BracketRegOperand<RegisterClass regclass> : RegisterOperand<regclass> {
   let PrintMethod = "printBracketedReg";
 }
 
+class BracketRegOperandPos<RegisterClass regclass> : RegisterOperand<regclass> {
+  let ParserMatchClass = BracketedRegAsmOperandPos;
+  let PrintMethod = "printBracketedReg<'+'>";
+}
+
+class BracketRegOperandNeg<RegisterClass regclass> : RegisterOperand<regclass> {
+  let ParserMatchClass = BracketedRegAsmOperandNeg;
+  let PrintMethod = "printBracketedReg<'-'>";
+}
+
 def BracketedI32Dest : BracketRegOperand<I32Dest>;
+def BracketedPosI32Dest : BracketRegOperandPos<I32Dest>;
+def BracketedNegI32Dest : BracketRegOperandNeg<I32Dest>;
 
 
 let OperandType = "OPERAND_IMMEDIATE" in {
@@ -137,6 +164,10 @@ def i32_16bitsImmediateSigned : Operand<i32> {
 
 def i32_16bitsImmediateUnsigned : Operand<i32> {
   let ParserMatchClass = Imm16BitsI32U;
+}
+
+def i32_23bitsImmediateUnsigned : Operand<i32> {
+  let ParserMatchClass = Imm23BitsI32U;
 }
 
 def i32_32bitsImmediateSigned : Operand<i32> {
@@ -501,6 +532,25 @@ class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
 }
 
 //-------------------------------------------------------------------//
+// Format VII
+//-------------------------------------------------------------------//
+
+class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore32BitsInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_16bitsImmediateUnsigned:$disp16, I32:$src1, I32: $src2);
+  let AsmString = !strconcat(mnemonic, " $disp16, $src1, $src2");
+  bits<16> disp16;
+  bits<5> src1;
+  bits<5> src2;
+  let reg0 = src1;
+  let reg1 = src2;
+  let opCode = opCodeBits;
+  let subOpCode = disp16{0};
+  let disp = disp16;
+  let Constraints = "$dst = $src2";
+}
+
+//-------------------------------------------------------------------//
 // Format VIII
 //-------------------------------------------------------------------//
 
@@ -537,6 +587,32 @@ class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits
 //-------------------------------------------------------------------//
 // Format XI
 //-------------------------------------------------------------------//
+
+class TwoRegsNegFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
+    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
+    let InOperandList = (ins BracketedNegI32Dest:$src0, I32:$src1);
+    let AsmString = !strconcat(mnemonic, " $src0, $src1");
+    bits<5> src0;
+    bits<5> src1;
+    let reg1 = constantReg2;
+    let reg0 = src0;
+    let reg2 = src1;
+    let opCode = opCodeBits;
+    let subOpCode = subOpCodeBits;
+}
+
+class TwoRegsPosFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
+    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
+    let InOperandList = (ins BracketedPosI32Dest:$src0, I32:$src1);
+    let AsmString = !strconcat(mnemonic, " $src0, $src1");
+    bits<5> src0;
+    bits<5> src1;
+    let reg1 = constantReg2;
+    let reg0 = src0;
+    let reg2 = src1;
+    let opCode = opCodeBits;
+    let subOpCode = subOpCodeBits;
+}
 
 class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest: $dst);
@@ -678,20 +754,26 @@ multiclass BinaryCondImmReqToReq<
 }
 
 //-------------------------------------------------------------------//
-// Format XV (Unofficial jump inst format)
+// Format XIV
 //-------------------------------------------------------------------//
 
-class Jump48BitsOp<string mnemonic, bits<6> opCodeBits, string format> : Jump48BitsInstr {
-  let OutOperandList = (outs);
-  let InOperandList = (ins i32_disp32:$disp32, I32Dest:$src);
-  let AsmString = !strconcat(mnemonic, format);
-  bits<32> disp32;
-  bits<5> src;
-  let reg0 = 0b00000;
-  let reg1 = src;
+class Load48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> : LoadStore48BitsInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  // The displacement is represented as an immediate because it can be an odd number
+  // while displacement usually can´t
+  let InOperandList = (ins i32_23bitsImmediateUnsigned:$disp23, I32:$src0, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $disp23, $src0, $src1");
+  bits<23> disp23;
+  bits<5> src0;
+  bits<5> src1;
+  let reg0 = src0;
+  let reg1 = src1;
   let opCode = opCodeBits;
-  let dispHigh = disp32{16-31};
-  let dispLow = disp32{0-15};
+  let subOpCode0 = subOpCode0Bits;
+  let subOpCode1 = subOpCode1Bits;
+  let dispLow = disp23{6-0};
+  let dispHigh = disp23{22-7};
+  let Constraints = "$dst = $src1";
 }
 
 //-------------------------------------------------------------------//

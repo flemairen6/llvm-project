@@ -85,6 +85,13 @@ def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
 def JarlXI : TwoRegsFormatXIOp<"jarl", 0b111111, 0b0010110000, 0b11000>;
 def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
 def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;
+def LdbVII: Load16BitsOp<"ld.b", 0b111000>;
+def LdbXIP: TwoRegsPosFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00010>;
+def LdbXIN: TwoRegsNegFormatXIOp<"ld.b", 0b111111, 0b0110111000, 0b00100>;
+def LdbXIV: Load48BitsOp<"ld.b.l", 0b111100, 0b00000, 0b0101>;
+def LdbuXIP: TwoRegsPosFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00011>;
+def LdbuXIN: TwoRegsNegFormatXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00101>;
+def LdbuXIV: Load48BitsOp<"ld.bu.l", 0b111101, 0b00000, 0b0101>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
@@ -250,4 +257,38 @@ def Loop : RH850Instruction {
   let Inst{15-0} = disp;
   let Inst{0} = 1;
   let Constraints = "$dst = $reg";
+}
+
+def LdbuVII : RH850Instruction {
+  bits<32> Inst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_disp16:$disp16, I32:$src1, I32Dest: $src2);
+  let AsmString = "ld.bu $disp16, $src1, $src2";
+  bits<16> disp16;
+  bits<5> src1;
+  bits<5> src2;
+  let Inst{31-27} = src2;
+  let Inst{26-22} = 0b11110;
+  let Inst{21} = disp16{0};
+  let Inst{20-16} = src1;
+  let Inst{15-1} = disp16{15-1};
+  let Inst{0} = 1;
+  let Constraints = "$dst = $src2";
+}
+
+def Lddw : RH850Instruction {
+  bits<48> Inst;
+  bits<23> disp23;
+  bits<5> src0;
+  bits<5> src1;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins i32_23bitsImmediateUnsigned:$disp23, I32:$src0, I32:$src1);
+  let AsmString = "ld.dw $disp23, $src0, $src1";
+  let Constraints = "$dst = $src1";
+  let Inst{47-37} = 0b00000111101;
+  let Inst{36-32} = src0;
+  let Inst{31-27} = src1;
+  let Inst{26-21} = disp23{6-1};
+  let Inst{20-16} = 0b01001;
+  let Inst{15-0} = disp23{22-7};
 }
