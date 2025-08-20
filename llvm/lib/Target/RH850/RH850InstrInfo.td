@@ -211,8 +211,8 @@ def JrXV : Jump48BitsInstr {
   let reg0 = 0b00000;
   let reg1 = 0b00000;
   let opCode = 0b010111;
-  let dispHigh = disp32{16-31};
-  let dispLow = disp32{0-15};
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
 }
 
 def JarlXV : Jump48BitsInstr {
@@ -224,8 +224,8 @@ def JarlXV : Jump48BitsInstr {
   let reg0 = 0b00000;
   let reg1 = src;
   let opCode = 0b010111;
-  let dispHigh = disp32{16-31};
-  let dispLow = disp32{0-15};
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
   let Constraints = "$dst = $src";
 }
 
@@ -238,8 +238,8 @@ def JmpXV : Jump48BitsInstr {
   let reg0 = 0b00000;
   let reg1 = src;
   let opCode = 0b110111;
-  let dispHigh = disp32{16-31};
-  let dispLow = disp32{0-15};
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
 }
 
 def Loop : RH850Instruction {
