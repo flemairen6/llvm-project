@@ -120,6 +120,83 @@ def Ldlhu : LoadRegRegOp<"ldl.hu", 0b00001111111, 0b01101110100>;
 def Ldlw : LoadRegRegOp<"ldl.w", 0b00000111111, 0b01101111000>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
 def Popsp: SpOp<"popsp", 0b01100111111, 0b00101100000>;
+def Prepare : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<12> regList;
+  let OutOperandList = (outs);
+  let InOperandList = (ins RH850RegList: $regList, Imm5UOperand: $imm);
+  let AsmString = "prepare $regList, $imm";
+  let Inst{31-22} = 0b0000011110;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = regList;
+  let Inst{4-0} = 0b00001;
+  let Defs = [R3];
+}
+
+def PrepareSP : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<12> regList;
+  let OutOperandList = (outs);
+  let InOperandList = (ins RH850RegList: $regList, Imm5UOperand: $imm);
+  let AsmString = "prepare.sp $regList, $imm";
+  let Inst{31-22} = 0b0000011110;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = regList;
+  let Inst{4-0} = 0b00011;
+  let Defs = [R3, R30];
+}
+
+def PrepareI16Se : RH850Instruction {
+  bits<48> Inst;
+  bits<5> imm5;
+  bits<12> regList;
+  bits<16> imm16;
+  let OutOperandList = (outs);
+  let InOperandList = (ins RH850RegList: $regList, Imm5UOperand: $imm5, Imm16SOperand: $imm16);
+  let AsmString = "prepare.lo $regList, $imm5, $imm16";
+  let Inst{47-38} = 0b0000011110;
+  let Inst{37-33} = imm5;
+  let Inst{32-21} = regList;
+  let Inst{20-16} = 0b01011;
+  let Inst{15-0} = imm16;
+  let Defs = [R3, R30];
+}
+
+def PrepareI16Hi : RH850Instruction {
+  bits<48> Inst;
+  bits<5> imm5;
+  bits<12> regList;
+  bits<16> imm16;
+  let OutOperandList = (outs);
+  let InOperandList = (ins RH850RegList: $regList, Imm5UOperand: $imm5, Imm16UOperand: $imm16);
+  let AsmString = "prepare.hi $regList, $imm5, $imm16";
+  let Inst{47-38} = 0b0000011110;
+  let Inst{37-33} = imm5;
+  let Inst{32-21} = regList;
+  let Inst{20-16} = 0b10011;
+  let Inst{15-0} = imm16;
+  let Defs = [R3, R30];
+}
+
+def PrepareI32 : RH850Instruction {
+  bits<64> Inst;
+  bits<5> imm5;
+  bits<12> regList;
+  bits<32> imm32;
+  let OutOperandList = (outs);
+  let InOperandList = (ins RH850RegList: $regList, Imm5UOperand: $imm5, Imm32UOperand: $imm32);
+  let AsmString = "prepare.dw $regList, $imm5, $imm32";
+  let Inst{63-54} = 0b0000011110;
+  let Inst{53-49} = imm5;
+  let Inst{48-37} = regList;
+  let Inst{36-32} = 0b11011;
+  let Inst{31-16} = imm32{15-0};
+  let Inst{15-0} = imm32{31-16};
+  let Defs = [R3, R30];
+}
+
 def Pushsp: SpOp<"pushsp", 0b01000111111, 0b00101100000>;
 def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;

@@ -162,7 +162,7 @@ private:
   };
 
   using Disp = TypedNumeric<DispType>;
-  using Immediate = TypedNumeric<ImmediateType>;
+  using Immediate = TypedNumeric<ImmediateType, int64_t>;
 
   using content_t =
       std::variant<RegisterInfo, Token, Mem, Immediate, Disp, RegList, PosWidthOp>;
@@ -294,14 +294,15 @@ public:
     Inst.addOperand(MCOperand::createImm(getPosWidth()));
   }
 
-  static std::unique_ptr<RH850Operand> createImm(int32_t V, ImmediateType Type,
+  static std::unique_ptr<RH850Operand> createImm(int64_t V, ImmediateType Type,
                                                  SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
   }
 
-  static std::unique_ptr<RH850Operand> createDisp(int32_t V, DispType Type,
+  static std::unique_ptr<RH850Operand> createDisp(int64_t V, DispType Type,
                                                   SMLoc S, SMLoc E) {
-    return std::make_unique<RH850Operand>(Disp{V, Type}, S, E);
+    return std::make_unique<RH850Operand>(Disp{static_cast<int32_t>(V), Type},
+                                          S, E);
   }
 
   static std::unique_ptr<RH850Operand> createToken(StringRef Str, SMLoc S) {
@@ -331,8 +332,10 @@ public:
 
 class RH850AsmParser : public MCTargetAsmParser {
 private:
-  template <typename VerificationType, std::unique_ptr<RH850Operand> OperandBuilder(int32_t, VerificationType, SMLoc, SMLoc)>
-  ParseStatus parseInt(VerificationType T, OperandVector& Operands) {
+  template <typename VerificationType,
+            std::unique_ptr<RH850Operand> OperandBuilder(
+                int64_t, VerificationType, SMLoc, SMLoc)>
+  ParseStatus parseInt(VerificationType T, OperandVector &Operands) {
     MCAsmLexer &Lexer = getLexer();
     auto StartTok = Lexer.getTok();
     bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);

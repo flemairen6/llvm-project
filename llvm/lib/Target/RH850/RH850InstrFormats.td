@@ -53,6 +53,7 @@ def Imm16SOperand : RH850ImmediateOp<16, Signed>;
 def Imm16UOperand : RH850ImmediateOp<16, Unsigned>;
 def Imm23UOperand : RH850ImmediateOp<23, Unsigned>;
 def Imm32SOperand : RH850ImmediateOp<32, Signed>;
+def Imm32UOperand : RH850ImmediateOp<32, Unsigned>;
 
 
 def Disp9Operand : RH850DispOp<9>;
@@ -285,21 +286,6 @@ class ExtSubOpcodeInstr : RH850Instruction {
   let Inst{15-11} = reg1;
   let Inst{10-1} = subOpCode1;
   let Inst{0} = 0;
-}
-
-// Format XIII in the official documentation
-class StackInstr : RH850Instruction {
-  bits<32> Inst;
-  bits<5> opCode;
-  bits<5> imm;
-  bits<12> regList;
-  bits<5> subOpCode;
-  bits<5> reg;
-  let Inst{31-27} = subOpCode;
-  let Inst{26-22} = opCode;
-  let Inst{21-17} = imm;
-  let Inst{16-5} = regList;
-  let Inst{4-0} = reg;
 }
 
 // Format XIV in the official documentation
@@ -709,7 +695,7 @@ class CondXIISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase c
     let subOpCode1{9-4} = subOpCodeFixBits;
     let subOpCode1{3-0} = condition.encoding;
     let Uses = [SR];
-  }
+}
 
 multiclass BinaryCondImmReqToReq<
   string mnemonic,

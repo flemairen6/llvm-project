@@ -56,7 +56,7 @@ public:
     };
 
     bool HasHigherComp{false};
-    for (int Shift = 32; Shift >= 0; Shift -= 16) {
+    for (int Shift = 48; Shift >= 0; Shift -= 16) {
       if (HasHigherComp || (Encoding & (Mask << Shift) || (Shift == 0))) {
         HasHigherComp = true;
         PrintComp(Shift);
