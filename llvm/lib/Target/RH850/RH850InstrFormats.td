@@ -44,6 +44,8 @@ class RH850DispOp<int bitwidth> : Operand<i32> {
 }
 
 def Imm3UOperand : RH850ImmediateOp<3, Unsigned>;
+def Imm4UOperand : RH850ImmediateOp<4, Unsigned>;
+def Imm5UOperand : RH850ImmediateOp<5, Unsigned>;
 def Imm5SOperand : RH850ImmediateOp<5, Signed>;
 def Imm6UOperand : RH850ImmediateOp<6, Unsigned>;
 def Imm9SOperand : RH850ImmediateOp<9, Signed>;

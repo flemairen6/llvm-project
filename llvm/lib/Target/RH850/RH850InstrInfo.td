@@ -118,6 +118,7 @@ def Ldlbu : LoadRegRegOp<"ldl.bu", 0b00001111111, 0b01101110000>;
 def Ldlhu : LoadRegRegOp<"ldl.hu", 0b00001111111, 0b01101110100>;
 def Ldlw : LoadRegRegOp<"ldl.w", 0b00000111111, 0b01101111000>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
+def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
 def Synci : ConstantCode16BitsOp<"synci", 0b0000000000011100>;
@@ -299,4 +300,17 @@ def LdbuVII : RH850Instruction {
   let Inst{15-1} = disp16{15-1};
   let Inst{0} = 1;
   let Constraints = "$dst = $src2";
+}
+
+def RieImm : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm5;
+  bits<4> imm4;
+  let OutOperandList = (outs);
+  let InOperandList = (ins Imm5UOperand:$imm5, Imm4UOperand: $imm4);
+  let AsmString = "rie $imm5, $imm4";
+  let Inst{31-27} = imm5;
+  let Inst{26-20} = 0b1111111;
+  let Inst{19-16} = imm4;
+  let Inst{15-0} = 0;
 }
