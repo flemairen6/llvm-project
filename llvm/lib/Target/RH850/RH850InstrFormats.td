@@ -517,6 +517,20 @@ class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBi
   let disp = disp16;
 }
 
+class BitfieldTernaryImmOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins Imm3UOperand:$bit3, Imm16UOperand:$disp16, I32: $src0);
+  let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
+  bits<3> bit3;
+  bits<16> disp16;
+  bits<5> src0;
+  let reg = src0;
+  let opCode = opCodeBits;
+  let subOpCode = subOpCodeBits;
+  let bitSpec = bit3;
+  let disp = disp16;
+}
+
 //-------------------------------------------------------------------//
 // Format IX
 //-------------------------------------------------------------------//
@@ -524,6 +538,18 @@ class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBi
 class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $src0, $src1");
+  bits<5> src0;
+  bits<5> src1;
+  let reg0 = src0;
+  let reg1 = src1;
+  let opCode = opCodeBits;
+  let subOpCode = subOpCodeBits;
+}
+
+class BinaryBracketRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins I32:$src0, BracketedI32:$src1);
   let AsmString = !strconcat(mnemonic, " $src0, $src1");
   bits<5> src0;
   bits<5> src1;

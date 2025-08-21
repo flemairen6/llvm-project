@@ -51,6 +51,8 @@ let Defs = [SR] in {
   def Hsh : BinaryRegSubSubOp<"hsh", 0b111111, 0b00000, 0b0110100011>;
   def Hsw : BinaryRegSubSubOp<"hsw", 0b111111, 0b00000, 0b0110100010>;
   def Not: BinaryRegRegOp<"not", 0b000001>;
+  def Not1VIII : BitfieldTernaryImmOp<"not1", 0b111110, 0b01>;
+  def Not1IX : BinaryBracketRegSubOp<"not1", 0b111111, 0b000000001110001>;
   def Or : BinaryRegRegOp<"or", 0b001000>;
   def Resbank : ConstantCode32BitsOp<"resbank", 0b00000111111000001000000101100000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
