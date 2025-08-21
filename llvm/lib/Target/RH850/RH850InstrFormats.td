@@ -791,6 +791,19 @@ class ConstantCode16BitsOp<string mnemonic, bits<16> instCode> : RH850Instructio
   let Inst = instCode;
 }
 
+class SpOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
+  bits<32> Inst;
+  bits<5> rh;
+  bits<5> rt;
+  let OutOperandList = (outs);
+  let InOperandList = (ins I32:$rh, I32: $rt);
+  let AsmString = !strconcat(mnemonic, " $rh, $rt");
+  let Inst{31-21} = opCodeBits;
+  let Inst{20-16} = rh;
+  let Inst{15-11} = rt;
+  let Inst{10-0} = subOpCodeBits;
+}
+
 multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode, list<Register> Defs = []> {
   let Defs = Defs in {
     def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;

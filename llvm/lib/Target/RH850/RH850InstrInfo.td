@@ -119,6 +119,8 @@ def Ldlbu : LoadRegRegOp<"ldl.bu", 0b00001111111, 0b01101110000>;
 def Ldlhu : LoadRegRegOp<"ldl.hu", 0b00001111111, 0b01101110100>;
 def Ldlw : LoadRegRegOp<"ldl.w", 0b00000111111, 0b01101111000>;
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
+def Popsp: SpOp<"popsp", 0b01100111111, 0b00101100000>;
+def Pushsp: SpOp<"pushsp", 0b01000111111, 0b00101100000>;
 def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
