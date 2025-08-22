@@ -415,3 +415,27 @@ def RieImm : RH850Instruction {
   let Inst{19-16} = imm4;
   let Inst{15-0} = 0;
 }
+
+class SasfInst<ConditionCase cond> : RH850Instruction {
+  bits<32> Inst;
+  bits<5> src;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins I32:$src);
+  let AsmString = !strconcat("sasf", !strconcat(cond.name, " $src"));
+  let Inst{31-27} = src;
+  let Inst{26-20} = 0b1111110;
+  let Inst{19-16} = cond.encoding;
+  let Inst{15-0} = 0b0000001000000000;
+  let Constraints = "$dst = $src";
+}
+
+multiclass SasfFullCondOp {
+  foreach condition = AllConds in {
+    def !toupper(condition.name) : SasfInst<condition>;
+    foreach alias = condition.aliases in {
+      def !toupper(alias) : CondAliasMnemonic<"sasf", alias, condition.name>;
+    }
+  }
+}
+
+defm Sasf: SasfFullCondOp;
