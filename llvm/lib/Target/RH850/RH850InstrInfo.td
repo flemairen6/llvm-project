@@ -78,6 +78,8 @@ let Defs = [SR] in {
   def Sch0R : SCHLikeOp<"sch0r", 0b00>;
   def Sch1L : SCHLikeOp<"sch1l", 0b11>;
   def Sch1R : SCHLikeOp<"sch1r", 0b01>;
+  def Set1VIII: BitfieldTernaryOp<"set1", 0b111110, 0b00>;
+  def Set1IX: BinaryBracketRegSubOp<"set1", 0b111111, 0b000000001110000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }
@@ -440,4 +442,26 @@ multiclass SasfFullCondOp {
   }
 }
 
+class SetfInst<ConditionCase cond> : RH850Instruction {
+  bits<32> Inst;
+  bits<5> dst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins);
+  let AsmString = !strconcat("setf", !strconcat(cond.name, " $dst"));
+  let Inst{31-27} = dst;
+  let Inst{26-20} = 0b1111110;
+  let Inst{19-16} = cond.encoding;
+  let Inst{15-0} = 0;
+}
+
+multiclass SetfFullCondOp {
+  foreach condition = AllConds in {
+    def !toupper(condition.name) : SetfInst<condition>;
+    foreach alias = condition.aliases in {
+      def !toupper(alias) : CondAliasMnemonic<"setf", alias, condition.name>;
+    }
+  }
+}
+
 defm Sasf: SasfFullCondOp;
+defm Setf: SetfFullCondOp;

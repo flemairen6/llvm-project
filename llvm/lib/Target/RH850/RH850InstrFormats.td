@@ -505,7 +505,7 @@ class Imm5RegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> 
 //-------------------------------------------------------------------//
 
 class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
-  let OutOperandList = (outs I32Dest: $dst);
+  let OutOperandList = (outs);
   let InOperandList = (ins Imm3UOperand:$bit3, Disp16Operand:$disp16, I32: $src0);
   let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
   bits<3> bit3;
