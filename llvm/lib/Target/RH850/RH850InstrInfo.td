@@ -72,6 +72,10 @@ let Defs = [SR] in {
   def SatSubRThreeRegs : ThreeRegOp<"satsub", 0b0111001101>;
   def SatSubI : BinaryRegRegSignedImmOp<"satsubi", 0b110011>;
   def SatSubR : BinaryRegRegOp<"satsubr", 0b000100>;
+  def Sch0L : SCHLikeOp<"sch0l", 0b10>;
+  def Sch0R : SCHLikeOp<"sch0r", 0b00>;
+  def Sch1L : SCHLikeOp<"sch1l", 0b11>;
+  def Sch1R : SCHLikeOp<"sch1r", 0b01>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }

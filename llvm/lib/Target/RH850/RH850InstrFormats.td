@@ -560,6 +560,18 @@ class BinaryBracketRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpC
   let subOpCode = subOpCodeBits;
 }
 
+class SCHLikeOp<string mnemonic, bits<2> subOpCodeLowBits> : ExtRegInstr {
+  let OutOperandList = (outs I32Dest: $reg2);
+  let InOperandList = (ins I32:$reg1);
+  let AsmString = mnemonic # " $reg1, $reg2";
+  bits<5> reg2;
+  let opCode = 0b111111;
+  let subOpCode{14-10} = reg2;
+  let subOpCode{9-2} = 0b01101100;
+  let subOpCode{1-0} = subOpCodeLowBits;
+  let reg0 = 0b00000;
+}
+
 //-------------------------------------------------------------------//
 // Format XI
 //-------------------------------------------------------------------//
