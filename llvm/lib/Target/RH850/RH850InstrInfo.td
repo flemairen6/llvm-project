@@ -56,6 +56,22 @@ let Defs = [SR] in {
   def Or : BinaryRegRegOp<"or", 0b001000>;
   def Ori : BinaryRegRegSignedImmOp<"ori", 0b110100>;
   def Resbank : ConstantCode32BitsOp<"resbank", 0b00000111111000001000000101100000>;
+  def SarTwoRegs : ExtRegInstr {
+    let InOperandList = (ins I32: $reg0);
+    let OutOperandList = (outs I32Dest: $reg1);
+    let subOpCode = 0b000000001010000;
+    let opCode = 0b111111;
+    let AsmString = "sar $reg0, $reg1";
+  }
+  def SarRegImm : BinaryRegImmOp<"sar", 0b010101>;
+  def SarThreeRegs : ThreeRegInstr {
+    let InOperandList = (ins I32: $reg0, I32: $reg1);
+    let OutOperandList = (outs I32Dest: $reg2);
+    let AsmString = "sar $reg0, $reg1, $reg2";
+    let opCode = 0b111111;
+    let subOpCode = 0b0001010001;
+  }
+
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }
