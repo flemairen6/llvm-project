@@ -65,8 +65,13 @@ let Defs = [SR] in {
   }
   def SarRegImm : BinaryRegImmOp<"sar", 0b010101>;
   def Rotl1 : Imm5RegRegOp<"rotl", 0b111111, 0b00011000100>;
-  def Rotl2 : RegRegRegOp<"rotl", 0b111111, 0b00011000110>;
-  def SarThreeRegs: RegRegRegOp<"sar", 0b111111, 0b00010100010>;
+  def Rotl2 : ThreeRegOp<"rotl", 0b0001100011>;
+  def SarThreeRegs : ThreeRegOp<"sar", 0b0001010001>;
+  def SatAddThreeRegs : ThreeRegOp<"satadd", 0b0111011101>;
+  def SatSubRegReg : BinaryRegRegOp<"satsub", 0b000101>;
+  def SatSubRThreeRegs : ThreeRegOp<"satsub", 0b0111001101>;
+  def SatSubI : BinaryRegRegSignedImmOp<"satsubi", 0b110011>;
+  def SatSubR : BinaryRegRegOp<"satsubr", 0b000100>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
 }
@@ -210,6 +215,7 @@ def PrepareI32 : RH850Instruction {
 
 def Pushsp: SpOp<"pushsp", 0b01000111111, 0b00101100000>;
 def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
+defm SatAdd : BinaryRegRegOrImmOp<"satadd", 0b000110, 0b010001, [SR]>;
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
 def Synci : ConstantCode16BitsOp<"synci", 0b0000000000011100>;

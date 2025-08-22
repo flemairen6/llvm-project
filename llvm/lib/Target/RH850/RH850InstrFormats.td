@@ -413,15 +413,13 @@ class CondBranchInstr<ConditionCase cond> : RH850Instruction {
 
 class BinaryRegRegSignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
   let OutOperandList = (outs I32Dest: $dstReg);
-  let InOperandList = (ins Imm16SOperand:$srcImm, I32: $srcReg);
-  let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg, $dstReg");
+  let InOperandList = (ins Imm16SOperand:$imm, I32: $srcReg);
+  let AsmString = !strconcat(mnemonic, " $imm, $srcReg, $dstReg");
   bits<5> srcReg;
-  bits<16> srcImm;
   bits<5> dstReg;
   let reg1 = dstReg;
   let reg0 = srcReg;
   let opCode = opCodeBits;
-  let imm = srcImm;
 }
 
 class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
@@ -485,21 +483,6 @@ class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits>
   let Inst{15-11} = src2;
   let Inst{10-0} = subOpCodeBits;
   let Constraints = "$dst = $src2";
-}
-
-class RegRegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
-  bits<32> Inst;
-  bits<5> src1;
-  bits<5> src2;
-  bits<5> dst;
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins I32: $src1, I32:$src2);
-  let AsmString = !strconcat(mnemonic, " $src1, $src2, $dst");
-  let Inst{31-27} = src2;
-  let Inst{26-21} = opCodeBits;
-  let Inst{20-16} = src1;
-  let Inst{15-11} = dst;
-  let Inst{10-0} = subOpCodeBits;
 }
 
 class Imm5RegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
@@ -636,6 +619,14 @@ class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits
     let Uses = [SR];
     let Constraints = "$dst0 = $src1, $dst1 = $src2";
   }
+
+class ThreeRegOp<string mnemonic, bits<10> subOpCodeBits> : ThreeRegInstr {
+    let InOperandList = (ins I32: $reg0, I32: $reg1);
+    let OutOperandList = (outs I32Dest: $reg2);
+    let AsmString = mnemonic # " $reg0, $reg1, $reg2";
+    let opCode = 0b111111;
+    let subOpCode = subOpCodeBits;
+}
 
 class CondXISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest:$dst);
