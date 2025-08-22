@@ -487,6 +487,36 @@ class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits>
   let Constraints = "$dst = $src2";
 }
 
+class RegRegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
+  bits<32> Inst;
+  bits<5> src1;
+  bits<5> src2;
+  bits<5> dst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins I32: $src1, I32:$src2);
+  let AsmString = !strconcat(mnemonic, " $src1, $src2, $dst");
+  let Inst{31-27} = src2;
+  let Inst{26-21} = opCodeBits;
+  let Inst{20-16} = src1;
+  let Inst{15-11} = dst;
+  let Inst{10-0} = subOpCodeBits;
+}
+
+class Imm5RegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm5;
+  bits<5> src1;
+  bits<5> dst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins Imm5UOperand: $imm5, I32:$src1);
+  let AsmString = !strconcat(mnemonic, " $imm5, $src1, $dst");
+  let Inst{31-27} = src1;
+  let Inst{26-21} = opCodeBits;
+  let Inst{20-16} = imm5;
+  let Inst{15-11} = dst;
+  let Inst{10-0} = subOpCodeBits;
+}
+
 //-------------------------------------------------------------------//
 // Format VIII
 //-------------------------------------------------------------------//
