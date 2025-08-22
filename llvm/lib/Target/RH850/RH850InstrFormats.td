@@ -867,3 +867,20 @@ def ImmReg : ExtSubOpcodeInstr {
   let opCode = 0b111111;
 }
 }
+
+multiclass ShiftLikeOp<string mnemonic, bit shiftDirBit> {
+  defvar immOpCode = {0b0101, shiftDirBit, 0b0};
+  defvar subOpCodeBits = {0b0001, shiftDirBit, 0b0000};
+  def RegReg : ExtRegInstr {
+    let OutOperandList = (outs I32Dest: $dst);
+    let InOperandList = (ins I32:$reg0, I32: $reg1);
+    let AsmString = mnemonic # " $reg0, $reg1";
+    let opCode = 0b111111;
+    let subOpCode{14-10} = 0b00000;
+    let subOpCode{9-1} = subOpCodeBits;
+    let subOpCode{0} = 0;
+    let Constraints = "$dst = $reg1";
+  }
+  def ThreeReg : ThreeRegOp<mnemonic, {subOpCodeBits, 0b1}>;
+  def RegImm : BinaryRegImmOp<mnemonic, immOpCode>;
+}

@@ -64,6 +64,8 @@ let Defs = [SR] in {
     let AsmString = "sar $reg0, $reg1";
   }
   def SarRegImm : BinaryRegImmOp<"sar", 0b010101>;
+  defm ShL : ShiftLikeOp<"shl", 0b1>;
+  defm ShR : ShiftLikeOp<"shr", 0b0>;
   def Rotl1 : Imm5RegRegOp<"rotl", 0b111111, 0b00011000100>;
   def Rotl2 : ThreeRegOp<"rotl", 0b0001100011>;
   def SarThreeRegs : ThreeRegOp<"sar", 0b0001010001>;
