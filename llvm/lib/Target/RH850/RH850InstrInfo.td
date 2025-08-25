@@ -82,6 +82,9 @@ let Defs = [SR] in {
   def Set1IX: BinaryBracketRegSubOp<"set1", 0b111111, 0b000000001110000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Subr : BinaryRegRegOp<"subr", 0b001100>;
+  def Tst : BinaryRegRegOp<"tst", 0b001011>;
+  def Tst1VIII: BitfieldTernaryOp<"tst1", 0b111110, 0b11>;
+  def Tst1IX: BinaryBracketRegSubOp<"tst1", 0b111111, 0b000000001110011>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
   def XorI : BinaryRegRegUnsignedImmOp<"xori", 0b110101>;
 }
