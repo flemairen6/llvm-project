@@ -501,5 +501,16 @@ def Syscall : RH850Instruction {
   let Inst{13-11} = vector{7-5};
   let Inst{10-0} = 0b00101100000;
 }
+
+def Trap : RH850Instruction {
+  bits<32> Inst;
+  bits<5> vector;
+  let InOperandList = (ins Imm5UOperand:$vector);
+  let OutOperandList = (outs);
+  let AsmString = "trap $vector";
+  let Inst{31-21} = 0b00000111111;
+  let Inst{20-16} = vector{4-0};
+  let Inst{15-0} = 0b0000000100000000;
+}
 def ZXB : UnaryRWOp<"zxb", 0b000100>;
 def ZXH : UnaryRWOp<"zxh", 0b000110>;
