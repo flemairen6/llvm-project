@@ -83,6 +83,7 @@ let Defs = [SR] in {
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Subr : BinaryRegRegOp<"subr", 0b001100>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
+  def XorI : BinaryRegRegUnsignedImmOp<"xori", 0b110101>;
 }
 
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
