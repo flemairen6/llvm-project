@@ -483,3 +483,7 @@ multiclass SetfFullCondOp {
 defm Sasf: SasfFullCondOp;
 defm Setf: SetfFullCondOp;
 def Switch : UnaryRegOp<"switch", 0b000010> ;
+def SXB : UnaryRWOp<"sxb", 0b000101>;
+def SXH : UnaryRWOp<"sxh", 0b000111>;
+def ZXB : UnaryRWOp<"zxb", 0b000100>;
+def ZXH : UnaryRWOp<"zxh", 0b000110>;

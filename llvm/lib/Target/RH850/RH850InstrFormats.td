@@ -376,14 +376,17 @@ class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
 }
 
 class UnaryRegOp<string mnemonic, bits<6> opCodeBits,
-                 dag OutOps = (outs), string constraints = "">
-        : RegRegInstr {
+                 dag OutOps = (outs)> : RegRegInstr {
   let OutOperandList = OutOps;
   let InOperandList = (ins I32:$reg0);
   let AsmString = mnemonic # " $reg0";
   let reg1 = 0b00000;
   let opCode = opCodeBits;
-  let Constraints = constraints;
+}
+
+class UnaryRWOp<string mnemonic, bits<6> opCodeBits> :
+        UnaryRegOp<mnemonic, opCodeBits, (outs I32Dest:$dst)> {
+  let Constraints = "$dst = $reg0";
 }
 
 //-------------------------------------------------------------------//
