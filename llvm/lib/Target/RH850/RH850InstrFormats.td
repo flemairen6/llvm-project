@@ -428,7 +428,7 @@ class CondBranchInstr<ConditionCase cond> : RH850Instruction {
 // Format IV
 //-------------------------------------------------------------------//
 
-class ShortLoadOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadStore16bitsInstr {
+class ShortLoadStoreOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadStore16bitsInstr {
   let OutOperandList = (outs I32Dest: $reg);
   let InOperandList = (ins Imm7UOperand:$imm);
   let AsmString = !strconcat(mnemonic, " $imm, $reg");
@@ -438,10 +438,21 @@ class ShortLoadOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadStore16b
   let Uses = [R30];
 }
 
-class ShortLoadOpCode7BitsOp<string mnemonic, bits<7> opCodeBits> : LoadStoreLongOpCodeInstr {
+class ShortLoadStoreOpCode7BitsOp<string mnemonic, bits<7> opCodeBits> : LoadStoreLongOpCodeInstr {
   let OutOperandList = (outs I32Dest: $reg);
   let InOperandList = (ins Imm4UOperand:$disp);
   let AsmString = !strconcat(mnemonic, " $disp, $reg");
+  let opCode = opCodeBits;
+  let Uses = [R30];
+}
+
+class ShortLoadStoreSubOpCodeOp<string mnemonic, bits<4> opCodeBits, bit subOpCodeBits> : LoadStore16bitsInstr {
+  let OutOperandList = (outs I32Dest: $reg);
+  let InOperandList = (ins Disp8Operand:$disp8);
+  let AsmString = !strconcat(mnemonic, " $disp8, $reg");
+  bits<8> disp8;
+  let disp{6-1} = disp8{7-2};
+  let disp{0} = subOpCodeBits;
   let opCode = opCodeBits;
   let Uses = [R30];
 }
