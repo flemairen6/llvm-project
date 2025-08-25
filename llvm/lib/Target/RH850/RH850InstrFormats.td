@@ -49,6 +49,7 @@ def Imm5UOperand : RH850ImmediateOp<5, Unsigned>;
 def Imm5SOperand : RH850ImmediateOp<5, Signed>;
 def Imm6UOperand : RH850ImmediateOp<6, Unsigned>;
 def Imm7UOperand : RH850ImmediateOp<7, Unsigned>;
+def Imm8UOperand : RH850ImmediateOp<8, Unsigned>;
 def Imm9SOperand : RH850ImmediateOp<9, Signed>;
 def Imm16SOperand : RH850ImmediateOp<16, Signed>;
 def Imm16UOperand : RH850ImmediateOp<16, Unsigned>;

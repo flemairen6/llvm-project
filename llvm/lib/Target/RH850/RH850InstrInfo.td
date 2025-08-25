@@ -485,5 +485,17 @@ defm Setf: SetfFullCondOp;
 def Switch : UnaryRegOp<"switch", 0b000010> ;
 def SXB : UnaryRWOp<"sxb", 0b000101>;
 def SXH : UnaryRWOp<"sxh", 0b000111>;
+def Syscall : RH850Instruction {
+  bits<32> Inst;
+  bits<8> vector;
+  let InOperandList = (ins Imm8UOperand:$vector);
+  let OutOperandList = (outs);
+  let AsmString = "syscall $vector";
+  let Inst{31-21} = 0b11010111111;
+  let Inst{20-16} = vector{4-0};
+  let Inst{15-14} = 0b00;
+  let Inst{13-11} = vector{7-5};
+  let Inst{10-0} = 0b00101100000;
+}
 def ZXB : UnaryRWOp<"zxb", 0b000100>;
 def ZXH : UnaryRWOp<"zxh", 0b000110>;
