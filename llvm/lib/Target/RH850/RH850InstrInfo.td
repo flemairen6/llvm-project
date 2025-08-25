@@ -466,3 +466,4 @@ multiclass SetfFullCondOp {
 
 defm Sasf: SasfFullCondOp;
 defm Setf: SetfFullCondOp;
+def Switch : UnaryRegOp<"switch", 0b000010> ;
