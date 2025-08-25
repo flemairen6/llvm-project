@@ -63,11 +63,14 @@ protected:
 
 using ImmValidationResult = std::optional<std::string>;
 
+template<typename... Checkers>
+struct CheckerList{};
+
 template <typename... Checkers>
 struct LiteralTypeBase : public ImmTypeBase {
 protected:
   using ImmTypeBase::ImmTypeBase;
-
+  using checkers_t = CheckerList<Checkers...>;
 public:
   bool IsValidValue(int64_t ToCheck) const {
     return !(DiagnosticFor(ToCheck).has_value());
@@ -109,6 +112,13 @@ struct EvenChecker {
     return std::nullopt;
   }
 };
+struct NonZeroChecker {
+  ImmValidationResult GetDiagnosticFor(int64_t ToCheck, ImmTypeBase const &) {
+    if (ToCheck == 0)
+      return "expecting non null value";
+    return std::nullopt;
+  }
+};
 
 struct ImmediateType : public LiteralTypeBase<NoNegOnUnsignChecker, FitOnWidthChecker> {
 private:
@@ -134,9 +144,15 @@ public:
   }
 };
 
+struct ExceptionVecType : LiteralTypeBase<FitOnWidthChecker, NonZeroChecker> {
+  constexpr ExceptionVecType() : LiteralTypeBase{4, SignSema::Unsigned}{}
+};
+
 bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
   return rhs.BitWidth == lhs.BitWidth && rhs.Signedness == lhs.Signedness;
 }
+
+constexpr ExceptionVecType NonZeroVec4Type{};
 
 class RH850Operand : public MCParsedAsmOperand {
 private:
@@ -152,20 +168,22 @@ private:
     RegSign Sign{RegSign::None};
   };
 
-  template <typename TypeT, typename NumT = int32_t> struct TypedNumeric {
-    const NumT Value;
+  template <typename TypeT> struct TypedNumeric {
+    using ValT = int64_t;
+    const ValT Value;
     const TypeT Type;
 
-    TypedNumeric(NumT Val, TypeT T) : Value{Val}, Type{T} {
+    TypedNumeric(ValT Val, TypeT T) : Value{Val}, Type{T} {
       assert(T.IsValidValue(Val));
     }
   };
 
   using Disp = TypedNumeric<DispType>;
-  using Immediate = TypedNumeric<ImmediateType, int64_t>;
+  using Immediate = TypedNumeric<ImmediateType>;
+  using ExceptionVec = TypedNumeric<ExceptionVecType>;
 
-  using content_t =
-      std::variant<RegisterInfo, Token, Mem, Immediate, Disp, RegList, PosWidthOp>;
+  using content_t = std::variant<RegisterInfo, Token, Mem, Immediate, Disp,
+                                 RegList, PosWidthOp, ExceptionVec>;
 
   content_t OpPayload;
 
@@ -191,6 +209,11 @@ public:
     Inst.addOperand(MCOperand::createImm(getImm()));
   }
 
+  inline void addNZVecOperand(MCInst &Inst, unsigned N) const {
+    assert(N == 1 && "Invalid number of operands!");
+    Inst.addOperand(MCOperand::createImm(getNZVec()));
+  }
+
   MCRegister getReg() const override {
     return get<RegisterInfo>(OpPayload).Reg;
   }
@@ -199,9 +222,11 @@ public:
 
   int64_t getPosWidth() const { return get<PosWidthOp>(OpPayload).getFlag(); }
 
+  int64_t getDisp() const { return get<Disp>(OpPayload).Value; }
+
   int64_t getImm() const { return get<Immediate>(OpPayload).Value; }
 
-  int64_t getDisp() const { return get<Disp>(OpPayload).Value; }
+  int64_t getNZVec() const { return get<ExceptionVec>(OpPayload).Value; }
 
   std::string_view getToken() const { return get<Token>(OpPayload).Value; }
 
@@ -257,6 +282,10 @@ public:
     return isDispOfKind(TargetType);
   }
 
+  bool isNonZeroVec4AsmOp() const {
+    return isStoredType<ExceptionVec>();
+  }
+
   SMLoc getEndLoc() const override { return EndLoc; }
 
   SMLoc getStartLoc() const override { return StartLoc; }
@@ -297,6 +326,11 @@ public:
   static std::unique_ptr<RH850Operand> createImm(int64_t V, ImmediateType Type,
                                                  SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
+  }
+
+  static std::unique_ptr<RH850Operand> createNonZeroVec(int64_t V, ExceptionVecType Type,
+                                                 SMLoc S, SMLoc E) {
+    return std::make_unique<RH850Operand>(ExceptionVec{V, Type}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createDisp(int64_t V, DispType Type,
@@ -389,6 +423,8 @@ private:
   inline ParseStatus tryParseRegList(OperandVector &Operands);
 
   inline ParseStatus tryParsePosWidth(OperandVector &Operands);
+
+  inline ParseStatus tryParseNonZeroVec(OperandVector &Operands);
 
   template <RegSign rs = RegSign::None , AsmToken::TokenKind tk = AsmToken::TokenKind::Eof>
   ParseStatus tryParseBracketedReg(OperandVector &Operands);
@@ -494,6 +530,10 @@ template <uint8_t BW, SignSema S>
 ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
   ImmediateType Type = ImmediateType::ConstexprFactory<BW, S>();
   return parseInt<ImmediateType, RH850Operand::createImm>(Type, Operands);
+}
+
+ParseStatus RH850AsmParser::tryParseNonZeroVec(OperandVector &Operands) {
+  return parseInt<ExceptionVecType, RH850Operand::createNonZeroVec>(NonZeroVec4Type, Operands);
 }
 
 ParseStatus RH850AsmParser::tryParsePosWidth(OperandVector &Operands) {

@@ -43,6 +43,17 @@ class RH850DispOp<int bitwidth> : Operand<i32> {
   let OperandType = "OPERAND_IMMEDIATE";
 }
 
+def RH850NonZeroVec4AsmOp : AsmOperandClass {
+  let Name = "NonZeroVec4AsmOp";
+  let RenderMethod = "addNZVecOperand";
+  let ParserMethod = "tryParseNonZeroVec";
+}
+
+def NonZeroV4Op : Operand<i32> {
+  let ParserMatchClass = RH850NonZeroVec4AsmOp;
+  let OperandType = "OPERAND_IMMEDIATE";
+}
+
 def Imm3UOperand : RH850ImmediateOp<3, Unsigned>;
 def Imm4UOperand : RH850ImmediateOp<4, Unsigned>;
 def Imm5UOperand : RH850ImmediateOp<5, Unsigned>;

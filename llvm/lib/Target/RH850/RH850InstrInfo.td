@@ -96,6 +96,16 @@ defm Cmov : BinaryCondReqReqToReq<"cmov", 0b111111, 0b011001, AllConds>; // Cmov
 defm Cmovi : BinaryCondImmReqToReq<"cmov", 0b111111, 0b011000, AllConds>; // Cmov using imm/reg/reg args
 defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
+def Fetrap : RH850Instruction {
+  bits<16> Inst;
+  bits<4> vector;
+  let InOperandList = (ins NonZeroV4Op: $vector);
+  let OutOperandList = (outs);
+  let AsmString = "fetrap $vector";
+  let Inst{15} = 0;
+  let Inst{14-11} = vector;
+  let Inst{10-0} = 0b00001000000;
+}
 
 def MovEA : BinaryRegRegSignedImmOp<"movea", 0b110001>;
 def MovHi : BinaryRegRegSignedImmOp<"movhi", 0b110010>;
