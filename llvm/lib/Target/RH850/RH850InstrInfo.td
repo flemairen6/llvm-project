@@ -225,6 +225,22 @@ def PrepareI32 : RH850Instruction {
 def Pushsp: SpOp<"pushsp", 0b01000111111, 0b00101100000>;
 def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
 defm SatAdd : BinaryRegRegOrImmOp<"satadd", 0b000110, 0b010001, [SR]>;
+def Sldb : ShortLoadOpCode4BitsOp<"sld.b", 0b0110>;
+def Sldbu : ShortLoadOpCode7BitsOp<"sld.bu", 0b0000110>;
+def Sldh : ShortLoadOpCode4BitsOp<"sld.h", 0b1000>;
+def Sldhu : ShortLoadOpCode7BitsOp<"sld.hu", 0b0000111>;
+def Sldw : LoadStore16bitsInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins Disp8Operand:$disp8);
+  let AsmString = "sld.w $disp8, $dst";
+  bits<8> disp8;
+  bits<5> dst;
+  let reg = dst;
+  let disp{6-1} = disp8{7-2};
+  let disp{0} = 0;
+  let opCode = 0b1010;
+  let Uses = [R30];
+}
 def Snooze : ConstantCode32BitsOp<"snooze", 0b00001111111000000000000100100000>;
 def Synce : ConstantCode16BitsOp<"synce", 0b0000000000011101>;
 def Synci : ConstantCode16BitsOp<"synci", 0b0000000000011100>;

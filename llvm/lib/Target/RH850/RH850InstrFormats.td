@@ -48,6 +48,7 @@ def Imm4UOperand : RH850ImmediateOp<4, Unsigned>;
 def Imm5UOperand : RH850ImmediateOp<5, Unsigned>;
 def Imm5SOperand : RH850ImmediateOp<5, Signed>;
 def Imm6UOperand : RH850ImmediateOp<6, Unsigned>;
+def Imm7UOperand : RH850ImmediateOp<7, Unsigned>;
 def Imm9SOperand : RH850ImmediateOp<9, Signed>;
 def Imm16SOperand : RH850ImmediateOp<16, Signed>;
 def Imm16UOperand : RH850ImmediateOp<16, Unsigned>;
@@ -56,6 +57,7 @@ def Imm32SOperand : RH850ImmediateOp<32, Signed>;
 def Imm32UOperand : RH850ImmediateOp<32, Unsigned>;
 
 
+def Disp8Operand : RH850DispOp<8>;
 def Disp9Operand : RH850DispOp<9>;
 def Disp16Operand : RH850DispOp<16>;
 def Disp17Operand : RH850DispOp<17>;
@@ -416,6 +418,28 @@ class CondBranchInstr<ConditionCase cond> : RH850Instruction {
   let Inst{10-7} = 0b1011;
   let Inst{6-4} = disp{3-1};
   let Inst{3-0} = cond.encoding;
+}
+
+//-------------------------------------------------------------------//
+// Format IV
+//-------------------------------------------------------------------//
+
+class ShortLoadOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadStore16bitsInstr {
+  let OutOperandList = (outs I32Dest: $reg);
+  let InOperandList = (ins Imm7UOperand:$imm);
+  let AsmString = !strconcat(mnemonic, " $imm, $reg");
+  bits<7> imm;
+  let disp = imm;
+  let opCode = opCodeBits;
+  let Uses = [R30];
+}
+
+class ShortLoadOpCode7BitsOp<string mnemonic, bits<7> opCodeBits> : LoadStoreLongOpCodeInstr {
+  let OutOperandList = (outs I32Dest: $reg);
+  let InOperandList = (ins Imm4UOperand:$disp);
+  let AsmString = !strconcat(mnemonic, " $disp, $reg");
+  let opCode = opCodeBits;
+  let Uses = [R30];
 }
 
 //-------------------------------------------------------------------//
