@@ -255,21 +255,6 @@ class ExtRegInstr : RH850Instruction {
   let Inst{0} = 0;
 }
 
-// Format X in the official documentation
-class ExtImmInstr : RH850Instruction {
-  bits<32> Inst;
-  bits<6> opCode;
-  bits<5> subOpCode0;
-  bits<5> subOpCode1;
-  bits<15> subOpCode2;
-  let Inst{31-27} = subOpCode0;
-  let Inst{26-21} = opCode;
-  let Inst{20-16} = subOpCode1;
-  let Inst{15-1} = subOpCode2;
-  let Inst{0} = 0;
-}
-
-
 // Format XI in the official documentation
 class ThreeRegInstr : RH850Instruction {
   bits<32> Inst;
@@ -377,14 +362,10 @@ defvar AllConds = !listconcat(AllCondsButSaturate, [CondSA]);
 
 class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins I32:$src0, I32:$src1);
-  let AsmString = !strconcat(mnemonic, " $src0, $src1");
-  bits<5> src0;
-  bits<5> src1;
-  let reg1 = src1;
-  let reg0 = src0;
+  let InOperandList = (ins I32:$reg0, I32:$reg1);
+  let AsmString = mnemonic # " $reg0, $reg1";
   let opCode = opCodeBits;
-  let Constraints = "$dst = $src1";
+  let Constraints = "$dst = $reg1";
 }
 
 class UnaryRegOp<string mnemonic, bits<6> opCodeBits,
@@ -407,14 +388,10 @@ class UnaryRWOp<string mnemonic, bits<6> opCodeBits> :
 
 class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Imm5SOperand:$srcImm, I32:$srcReg);
-  let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg");
-  bits<5> srcImm;
-  bits<5> srcReg;
-  let reg = srcReg;
-  let imm = srcImm;
+  let InOperandList = (ins Imm5SOperand:$imm, I32:$reg);
+  let AsmString = mnemonic # " $imm, $reg";
   let opCode = opCodeBits;
-  let Constraints = "$dst = $srcReg";
+  let Constraints = "$dst = $reg";
 }
 
 //-------------------------------------------------------------------//
@@ -426,7 +403,7 @@ class CondBranchInstr<ConditionCase cond> : RH850Instruction {
   bits<16> Inst;
   let InOperandList = (ins Disp9Operand: $disp);
   let OutOperandList = (outs);
-  let AsmString = !strconcat("b", !strconcat(cond.name, ".9 $disp"));
+  let AsmString = "b" # cond.name # ".9 $disp";
   bits<4> opCode;
   bits<9> disp;
   let Inst{15-11} = disp{8-4};
@@ -442,7 +419,7 @@ class CondBranchInstr<ConditionCase cond> : RH850Instruction {
 class ShortLoadStoreOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadStore16bitsInstr {
   let OutOperandList = (outs I32Dest: $reg);
   let InOperandList = (ins Imm7UOperand:$imm);
-  let AsmString = !strconcat(mnemonic, " $imm, $reg");
+  let AsmString = mnemonic # " $imm, $reg";
   bits<7> imm;
   let disp = imm;
   let opCode = opCodeBits;
@@ -452,7 +429,7 @@ class ShortLoadStoreOpCode4BitsOp<string mnemonic, bits<4> opCodeBits> : LoadSto
 class ShortLoadStoreOpCode7BitsOp<string mnemonic, bits<7> opCodeBits> : LoadStoreLongOpCodeInstr {
   let OutOperandList = (outs I32Dest: $reg);
   let InOperandList = (ins Imm4UOperand:$disp);
-  let AsmString = !strconcat(mnemonic, " $disp, $reg");
+  let AsmString = mnemonic # " $disp, $reg";
   let opCode = opCodeBits;
   let Uses = [R30];
 }
@@ -460,7 +437,7 @@ class ShortLoadStoreOpCode7BitsOp<string mnemonic, bits<7> opCodeBits> : LoadSto
 class ShortLoadStoreSubOpCodeOp<string mnemonic, bits<4> opCodeBits, bit subOpCodeBits> : LoadStore16bitsInstr {
   let OutOperandList = (outs I32Dest: $reg);
   let InOperandList = (ins Disp8Operand:$disp8);
-  let AsmString = !strconcat(mnemonic, " $disp8, $reg");
+  let AsmString = mnemonic # " $disp8, $reg";
   bits<8> disp8;
   let disp{6-1} = disp8{7-2};
   let disp{0} = subOpCodeBits;
@@ -473,34 +450,24 @@ class ShortLoadStoreSubOpCodeOp<string mnemonic, bits<4> opCodeBits, bit subOpCo
 //-------------------------------------------------------------------//
 
 class BinaryRegRegSignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
-  let OutOperandList = (outs I32Dest: $dstReg);
-  let InOperandList = (ins Imm16SOperand:$imm, I32: $srcReg);
-  let AsmString = !strconcat(mnemonic, " $imm, $srcReg, $dstReg");
-  bits<5> srcReg;
-  bits<5> dstReg;
-  let reg1 = dstReg;
-  let reg0 = srcReg;
+  let OutOperandList = (outs I32Dest: $reg1);
+  let InOperandList = (ins Imm16SOperand:$imm, I32: $reg0);
+  let AsmString = mnemonic # " $imm, $reg0, $reg1";
   let opCode = opCodeBits;
 }
 
 class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
-  let OutOperandList = (outs I32Dest: $dstReg);
-  let InOperandList = (ins Imm16UOperand:$srcImm, I32: $srcReg);
-  let AsmString = !strconcat(mnemonic, " $srcImm, $srcReg, $dstReg");
-  bits<5> srcReg;
-  bits<16> srcImm;
-  bits<5> dstReg;
-  let reg1 = dstReg;
-  let reg0 = srcReg;
+  let OutOperandList = (outs I32Dest: $reg1);
+  let InOperandList = (ins Imm16UOperand:$imm, I32: $reg0);
+  let AsmString = mnemonic # " $imm, $reg0, $reg1";
   let opCode = opCodeBits;
-  let imm = srcImm;
 }
 
 class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
   bits<32> Inst;
   let InOperandList = (ins Disp17Operand: $disp);
   let OutOperandList = (outs);
-  let AsmString = !strconcat("b", !strconcat(cond.name, ".17 $disp"));
+  let AsmString = "b" # cond.name # ".17 $disp";
   bits<17> disp;
   let Inst{31-21} = 0b00000111111;
   let Inst{20}= disp{16};
@@ -523,12 +490,12 @@ class LoadStore16BitsGenericOp<bits<6> opCodeBits> : LoadStore32BitsInstr {
 
 class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore16BitsGenericOp<opCodeBits> {
   let OutOperandList = (outs I32Dest: $dst);
-  let AsmString = !strconcat(mnemonic, " $disp16, $reg0, $reg1");
+  let AsmString = mnemonic # " $disp16, $reg0, $reg1";
   let Constraints = "$dst = $reg1";
 }
 class Store16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore16BitsGenericOp<opCodeBits> {
   let OutOperandList = (outs);
-  let AsmString = !strconcat(mnemonic, " $reg1, $disp16, $reg0");
+  let AsmString = mnemonic # " $reg1, $disp16, $reg0";
 }
 
 class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bit Constraint> : Load16BitsOp<mnemonic, opCodeBits> {
@@ -552,60 +519,33 @@ class LoadStoreRegRegOp<bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850Inst
 
 class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : LoadStoreRegRegOp<opCodeBits, subOpCodeBits> {
   let OutOperandList = (outs I32Dest: $dst);
-  let AsmString = !strconcat(mnemonic, " $src1, $src2");
+  let AsmString = mnemonic # " $src1, $src2";
   let Constraints = "$dst = $src2";
 }
 
 class StoreRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : LoadStoreRegRegOp<opCodeBits, subOpCodeBits> {
   let OutOperandList = (outs);
-  let AsmString = !strconcat(mnemonic, " $src2, $src1");
-}
-
-class Imm5RegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
-  bits<32> Inst;
-  bits<5> imm5;
-  bits<5> src1;
-  bits<5> dst;
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Imm5UOperand: $imm5, I32:$src1);
-  let AsmString = !strconcat(mnemonic, " $imm5, $src1, $dst");
-  let Inst{31-27} = src1;
-  let Inst{26-21} = opCodeBits;
-  let Inst{20-16} = imm5;
-  let Inst{15-11} = dst;
-  let Inst{10-0} = subOpCodeBits;
+  let AsmString = mnemonic # " $src2, $src1";
 }
 
 //-------------------------------------------------------------------//
 // Format VIII
 //-------------------------------------------------------------------//
 
-class BitfieldTernaryOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
+class BitfieldTernaryDispOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
+  let InOperandList = (ins Imm3UOperand:$bitSpec, Disp16Operand:$disp, I32: $reg);
+  let AsmString = mnemonic # " $bitSpec, $disp, $reg";
   let OutOperandList = (outs);
-  let InOperandList = (ins Imm3UOperand:$bit3, Disp16Operand:$disp16, I32: $src0);
-  let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
-  bits<3> bit3;
-  bits<16> disp16;
-  bits<5> src0;
-  let reg = src0;
   let opCode = opCodeBits;
   let subOpCode = subOpCodeBits;
-  let bitSpec = bit3;
-  let disp = disp16;
 }
 
 class BitfieldTernaryImmOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCodeBits> : BitManipulationInstr {
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Imm3UOperand:$bit3, Imm16UOperand:$disp16, I32: $src0);
-  let AsmString = !strconcat(mnemonic, " $bit3, $disp16, $src0");
-  bits<3> bit3;
-  bits<16> disp16;
-  bits<5> src0;
-  let reg = src0;
+  let InOperandList = (ins Imm3UOperand:$bitSpec, Imm16UOperand:$disp, I32: $reg);
+  let AsmString = mnemonic # " $bitSpec, $disp, $reg";
+  let OutOperandList = (outs);
   let opCode = opCodeBits;
   let subOpCode = subOpCodeBits;
-  let bitSpec = bit3;
-  let disp = disp16;
 }
 
 //-------------------------------------------------------------------//
@@ -613,25 +553,17 @@ class BitfieldTernaryImmOp<string mnemonic, bits<6> opCodeBits, bits<2> subOpCod
 //-------------------------------------------------------------------//
 
 class BinaryRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins I32:$src);
-  let AsmString = !strconcat(mnemonic, " $src, $dst");
-  bits<5> src;
-  bits<5> dst;
-  let reg0 = src;
-  let reg1 = dst;
+  let OutOperandList = (outs I32Dest: $reg1);
+  let InOperandList = (ins I32:$reg0);
+  let AsmString = mnemonic # " $reg0, $reg1";
   let opCode = opCodeBits;
   let subOpCode = subOpCodeBits;
 }
 
 class BinaryBracketRegSubOp<string mnemonic, bits<6> opCodeBits, bits<15> subOpCodeBits> : ExtRegInstr {
   let OutOperandList = (outs);
-  let InOperandList = (ins I32:$src0, BracketedI32:$src1);
-  let AsmString = !strconcat(mnemonic, " $src0, $src1");
-  bits<5> src0;
-  bits<5> src1;
-  let reg0 = src0;
-  let reg1 = src1;
+  let InOperandList = (ins I32:$reg0, BracketedI32:$reg1);
+  let AsmString = mnemonic # " $reg0, $reg1";
   let opCode = opCodeBits;
   let subOpCode = subOpCodeBits;
 }
@@ -664,14 +596,14 @@ class TwoRegsNegFormatXIOp<bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> c
 class TwoRegsNegLoadXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
     TwoRegsNegFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
     let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
-    let AsmString = !strconcat(mnemonic, " $reg0, $reg2");
+    let AsmString = mnemonic # " $reg0, $reg2";
     let Constraints = "$dst0 = $reg0, $dst1 = $reg2";
 }
 
 class TwoRegsNegStoreXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
     TwoRegsNegFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
     let OutOperandList = (outs I32Dest:$dst0);
-    let AsmString = !strconcat(mnemonic, " $reg2, $reg0");
+    let AsmString = mnemonic # " $reg2, $reg0";
     let Constraints = "$dst0 = $reg0";
 }
 
@@ -687,45 +619,24 @@ class TwoRegsPosFormatXIOp<bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> c
 class TwoRegsPosLoadXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
     TwoRegsPosFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
     let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
-    let AsmString = !strconcat(mnemonic, " $reg0, $reg2");
+    let AsmString = mnemonic # " $reg0, $reg2";
     let Constraints = "$dst0 = $reg0, $dst1 = $reg2";
 }
 
 class TwoRegsPosStoreXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
     TwoRegsPosFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
     let OutOperandList = (outs I32Dest:$dst0);
-    let AsmString = !strconcat(mnemonic, " $reg2, $reg0");
+    let AsmString = mnemonic # " $reg2, $reg0";
     let Constraints = "$dst0 = $reg0";
 }
 
-class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
-    let OutOperandList = (outs I32Dest: $dst);
-    let InOperandList = (ins BracketedI32Dest:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic, " $src0, $src1");
-    bits<5> src0;
-    bits<5> src1;
-    let reg1 = constantReg2;
-    let reg0 = src0;
-    let reg2 = src1;
-    let opCode = opCodeBits;
-    let subOpCode = subOpCodeBits;
-    let Constraints = "$dst = $src0";
-}
-
 class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits> : ThreeRegInstr{
-    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
-    let InOperandList = (ins I32:$src0, I32:$src1, I32:$src2);
-    let AsmString = !strconcat(mnemonic, " $src0, $src1, $src2");
-    bits<5> src0;
-    bits<5> src1;
-    bits<5> src2;
-    let reg0 = src1;
-    let reg1 = src0;
-    let reg2 = src2;
+    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$reg2);
+    let InOperandList = (ins I32:$reg0, I32:$reg1);
+    let AsmString = mnemonic # " $reg1, $reg0, $reg2";
     let opCode = opCodeBits;
     let subOpCode = subOpCodeBits;
-    let Uses = [SR];
-    let Constraints = "$dst0 = $src1, $dst1 = $src2";
+    let Constraints = "$dst0 = $reg0";
   }
 
 class ThreeRegOp<string mnemonic, bits<10> subOpCodeBits> : ThreeRegInstr {
@@ -738,15 +649,10 @@ class ThreeRegOp<string mnemonic, bits<10> subOpCodeBits> : ThreeRegInstr {
 
 class CondXISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest:$dst);
-    let InOperandList = (ins I32:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic,
-        !strconcat(condition.name, " $src0, $src1, $dst"));
-    bits<5> src0;
-    bits<5> src1;
+    let InOperandList = (ins I32:$reg0, I32:$reg1);
+    let AsmString = mnemonic # condition.name # " $reg0, $reg1, $dst";
     bits<5> dst;
     let reg2 = dst;
-    let reg0 = src0;
-    let reg1 = src1;
     let subOpCode{9-4} = subOpCodeFixBits;
     let subOpCode{3-0} = condition.encoding;
     let Uses = [SR];
@@ -775,7 +681,7 @@ class RegRegExtInst <string mnemonic,
                      bits<6> subOpCode> : RH850Instruction {
   let OutOperandList = (outs I64Dest:$e3);
   let InOperandList = (ins I32:$r0, I32:$r1, I64:$e2);
-  let AsmString = !strconcat(mnemonic, " $r0, $r1, $e2, $e3");
+  let AsmString = mnemonic # " $r0, $r1, $e2, $e3";
 
   bits<32> Inst;
   bits<5> r0;
@@ -799,7 +705,7 @@ class RegRegExtInst <string mnemonic,
 class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
-  let AsmString = !strconcat(mnemonic, " $src0, $src1");
+  let AsmString = mnemonic # " $src0, $src1";
   bits<5> src0;
   bits<5> src1;
   let reg0 = src0;
@@ -813,8 +719,7 @@ class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0B
 class CondXIISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ExtSubOpcodeInstr{
     let OutOperandList = (outs I32Dest:$dst);
     let InOperandList = (ins Imm5SOperand:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic,
-        !strconcat(condition.name, " $src0, $src1, $dst"));
+    let AsmString = mnemonic # condition.name # " $src0, $src1, $dst";
     bits<5> src0;
     bits<5> src1;
     bits<5> dst;
@@ -863,14 +768,14 @@ class LoadStore48BitsOp<bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subO
 class Load48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> :
     LoadStore48BitsOp<opCodeBits, subOpCode0Bits, subOpCode1Bits> {
   let OutOperandList = (outs I32Dest: $dst);
-  let AsmString = !strconcat(mnemonic, " $disp23, $reg0, $reg1");
+  let AsmString = mnemonic # " $disp23, $reg0, $reg1";
   let Constraints = "$dst = $reg1";
 }
 
 class Store48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> :
     LoadStore48BitsOp<opCodeBits, subOpCode0Bits, subOpCode1Bits> {
   let OutOperandList = (outs);
-  let AsmString = !strconcat(mnemonic, " $reg1, $disp23, $reg0");
+  let AsmString = mnemonic # " $reg1, $disp23, $reg0";
 }
 
 class Load48Bits5BitsSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<5> subOpCode1Bits> : RH850Instruction {
@@ -880,7 +785,7 @@ class Load48Bits5BitsSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCod
   bits<5> src1;
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins Imm23UOperand:$disp23, I32:$src0, I32:$src1);
-  let AsmString = !strconcat(mnemonic, " $disp23, $src0, $src1");
+  let AsmString = mnemonic # " $disp23, $src0, $src1";
   let Constraints = "$dst = $src1";
   let Inst{47-43} = subOpCode0Bits;
   let Inst{42-37} = opCodeBits;
@@ -918,7 +823,7 @@ class SpOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850
   bits<5> rt;
   let OutOperandList = (outs);
   let InOperandList = (ins I32:$rh, I32: $rt);
-  let AsmString = !strconcat(mnemonic, " $rh, $rt");
+  let AsmString = mnemonic # " $rh, $rt";
   let Inst{31-21} = opCodeBits;
   let Inst{20-16} = rh;
   let Inst{15-11} = rt;
@@ -941,7 +846,7 @@ multiclass BinaryOrTernaryRegOp<string mnemonic, bits<6> opCodeTwoRegs, bits<6> 
 
 multiclass BinaryOrTernaryDispOp<string mnemonic, bits<6> opCodeBits, bits<6> opCodeRegs, bits<2> subOpCodeBits, bits<15> subOpCodeRegs, list<Register> Defs = []> {
   let Defs = Defs in {
-    def Bits : BitfieldTernaryOp<mnemonic, opCodeBits, subOpCodeBits>;
+    def Bits : BitfieldTernaryDispOp<mnemonic, opCodeBits, subOpCodeBits>;
     def Regs : BinaryRegSubOp<mnemonic, opCodeRegs, subOpCodeRegs>;
   }
 }

@@ -66,7 +66,17 @@ let Defs = [SR] in {
   def SarRegImm : BinaryRegImmOp<"sar", 0b010101>;
   defm ShL : ShiftLikeOp<"shl", 0b1>;
   defm ShR : ShiftLikeOp<"shr", 0b0>;
-  def Rotl1 : Imm5RegRegOp<"rotl", 0b111111, 0b00011000100>;
+  def Rotl1 : LoadStore32BitsInstr {
+    bits<5> imm5;
+    bits<5> dst;
+    let OutOperandList = (outs I32Dest: $dst);
+    let InOperandList = (ins Imm5UOperand: $imm5, I32:$reg1);
+    let AsmString = "rotl $imm5, $reg1, $dst";
+    let opCode = 0b111111;
+    let reg0 = imm5;
+    let disp{15-11} = dst;
+    let disp{10-0} = 0b00011000100;
+  }
   def Rotl2 : ThreeRegOp<"rotl", 0b0001100011>;
   def SarThreeRegs : ThreeRegOp<"sar", 0b0001010001>;
   def SatAddThreeRegs : ThreeRegOp<"satadd", 0b0111011101>;
@@ -78,12 +88,12 @@ let Defs = [SR] in {
   def Sch0R : SCHLikeOp<"sch0r", 0b00>;
   def Sch1L : SCHLikeOp<"sch1l", 0b11>;
   def Sch1R : SCHLikeOp<"sch1r", 0b01>;
-  def Set1VIII: BitfieldTernaryOp<"set1", 0b111110, 0b00>;
+  def Set1VIII: BitfieldTernaryDispOp<"set1", 0b111110, 0b00>;
   def Set1IX: BinaryBracketRegSubOp<"set1", 0b111111, 0b000000001110000>;
   def Sub : BinaryRegRegOp<"sub", 0b001101>;
   def Subr : BinaryRegRegOp<"subr", 0b001100>;
   def Tst : BinaryRegRegOp<"tst", 0b001011>;
-  def Tst1VIII: BitfieldTernaryOp<"tst1", 0b111110, 0b11>;
+  def Tst1VIII: BitfieldTernaryDispOp<"tst1", 0b111110, 0b11>;
   def Tst1IX: BinaryBracketRegSubOp<"tst1", 0b111111, 0b000000001110011>;
   def Xor : BinaryRegRegOp<"xor", 0b001001>;
   def XorI : BinaryRegRegUnsignedImmOp<"xori", 0b110101>;
@@ -91,10 +101,63 @@ let Defs = [SR] in {
 
 defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101, AllCondsButSaturate>;
+def BT : RH850Instruction {
+  bits<16> Inst;
+  let InOperandList = (ins Disp9Operand: $disp);
+  let OutOperandList = (outs);
+  let AsmString = "bt $disp";
+  bits<4> opCode;
+  bits<9> disp;
+  let Inst{15-11} = disp{8-4};
+  let Inst{10-7} = 0b1011;
+  let Inst{6-4} = disp{3-1};
+  let Inst{3-0} = CondT.encoding;
+}
+def BR : CondAliasMnemonic<"b", "r", "t">;
+
+def CallT : RH850Instruction {
+  bits<16> Inst;
+  bits<6> imm;
+  let InOperandList = (ins Imm6UOperand: $imm);
+  let OutOperandList = (outs);
+  let AsmString = "callt $imm";
+  let Inst{15-6} = 0b0000001000;
+  let Inst{5-0} = imm;
+}
+
 defm Cmp : BinaryRegRegOrImmOp<"cmp", 0b001111, 0b010011, [SR]>;
 defm Cmov : BinaryCondReqReqToReq<"cmov", 0b111111, 0b011001, AllConds>; // Cmov using reg/reg/reg args
 defm Cmovi : BinaryCondImmReqToReq<"cmov", 0b111111, 0b011000, AllConds>; // Cmov using imm/reg/reg args
 defm Clr1 : BinaryOrTernaryDispOp<"clr1", 0b111110, 0b111111, 0b10, 0b000000001110010, [SR]>;
+def Dispose : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<12> reglist;
+  let InOperandList = (ins Imm6UOperand: $imm, RH850RegList: $reglist);
+  let OutOperandList = (outs);
+  let AsmString = "dispose $imm, $reglist";
+  let Inst{31-22} = 0b0000011001;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = reglist;
+  let Inst{4-0} = 0;
+}
+
+def DisposeReg : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm;
+  bits<5> reg;
+  bits<12> reglist;
+  let InOperandList = (ins Imm6UOperand: $imm,
+                           RH850RegList: $reglist,
+                           BracketedI32Dest: $reg);
+  let OutOperandList = (outs);
+  let AsmString = "dispose $imm, $reglist, $reg";
+  let Inst{31-22} = 0b0000011001;
+  let Inst{21-17} = imm;
+  let Inst{16-5} = reglist;
+  let Inst{4-0} = reg;
+}
+
 defm Divh : BinaryOrTernaryRegOp<"divh", 0b000010, 0b111111, 0b0101000000, [SR]>;
 def Fetrap : RH850Instruction {
   bits<16> Inst;
@@ -106,6 +169,79 @@ def Fetrap : RH850Instruction {
   let Inst{14-11} = vector;
   let Inst{10-0} = 0b00001000000;
 }
+
+def JarlV : RH850Instruction {
+  bits<32> Inst;
+  bits<5> reg;
+  bits<22> disp;
+  let InOperandList = (ins Disp22Operand: $disp, I32: $reg);
+  let OutOperandList = (outs I32Dest: $dst);
+  let AsmString = "jarl $disp, $reg";
+  let Inst{31-27} = reg;
+  let Inst{26-22} = 0b11110;
+  let Inst{21-0} = disp;
+  let Constraints = "$dst = $reg";
+}
+
+def JarlXV : Jump48BitsInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins Disp32Operand:$disp32, I32:$src);
+  let AsmString = "jarl.l $disp32, $src";
+  bits<32> disp32;
+  bits<5> src;
+  let reg0 = 0b00000;
+  let reg1 = src;
+  let opCode = 0b010111;
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
+  let Constraints = "$dst = $src";
+}
+
+def JmpOneReg : RH850Instruction {
+  bits<16> Inst;
+  bits<5> reg;
+  let InOperandList = (ins BracketedI32Dest: $reg);
+  let OutOperandList = (outs);
+  let AsmString = "jmp $reg";
+  let Inst{15-5} = 0b00000000011;
+  let Inst{4-0} = reg;
+}
+
+def JmpXV : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins Disp32Operand:$disp32, BracketedI32Dest:$src);
+  let AsmString = "jmp $disp32, $src";
+  bits<32> disp32;
+  bits<5> src;
+  let reg0 = 0b00000;
+  let reg1 = src;
+  let opCode = 0b110111;
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
+}
+
+def JrV : RH850Instruction {
+  bits<32> Inst;
+  bits<22> disp;
+  let InOperandList = (ins Disp22Operand: $disp);
+  let OutOperandList = (outs);
+  let AsmString = "jr $disp";
+  let Inst{31-22} = 0b0000011110;
+  let Inst{21-0} = disp;
+}
+
+def JrXV : Jump48BitsInstr {
+  let OutOperandList = (outs);
+  let InOperandList = (ins Disp32Operand:$disp32);
+  let AsmString = "jr.l $disp32";
+  bits<32> disp32;
+  let reg0 = 0b00000;
+  let reg1 = 0b00000;
+  let opCode = 0b010111;
+  let dispHigh = disp32{31-16};
+  let dispLow = disp32{15-0};
+}
+
 
 def MovEA : BinaryRegRegSignedImmOp<"movea", 0b110001>;
 def MovHi : BinaryRegRegSignedImmOp<"movhi", 0b110010>;
@@ -131,13 +267,38 @@ defm Mulu : MulLike<"mulu", 0b010011, 0b0100010001>;
 defm Sbf : BinaryCondReqReqToReq<"sbf", 0b111111, 0b011100, AllCondsButSaturate>;
 
 def Halt : ConstantCode32BitsOp<"halt", 0b00000111111000000000000101001000>;
-def JarlXI : TwoRegsFormatXIOp<"jarl", 0b111111, 0b0010110000, 0b11000>;
+def JarlXI : ThreeRegInstr{
+    let OutOperandList = (outs I32Dest: $reg2);
+    let InOperandList = (ins BracketedI32Dest:$reg0);
+    let AsmString = "jarl $reg0, $reg2";
+    let reg1 = 0b11000;
+    let opCode = 0b111111;
+    let subOpCode = 0b0010110000;
+}
+
 def MAC : RegRegExtInst<"mac", 0b111111, 0b011110>;
 def MACU : RegRegExtInst<"macu", 0b111111, 0b011111>;
 def LdbVII : Load16BitsOp<"ld.b", 0b111000>;
 def LdbXIP : TwoRegsPosLoadXIOp<"ld.b", 0b111111, 0b0110111000, 0b00010>;
 def LdbXIN : TwoRegsNegLoadXIOp<"ld.b", 0b111111, 0b0110111000, 0b00100>;
 def LdbXIV : Load48BitsOp<"ld.b.l", 0b111100, 0b00000, 0b0101>;
+def LdbuVII : RH850Instruction {
+  bits<32> Inst;
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins Disp16Operand:$disp16, I32:$src1, I32Dest: $src2);
+  let AsmString = "ld.bu $disp16, $src1, $src2";
+  bits<16> disp16;
+  bits<5> src1;
+  bits<5> src2;
+  let Inst{31-27} = src2;
+  let Inst{26-22} = 0b11110;
+  let Inst{21} = disp16{0};
+  let Inst{20-16} = src1;
+  let Inst{15-1} = disp16{15-1};
+  let Inst{0} = 1;
+  let Constraints = "$dst = $src2";
+}
+
 def LdbuXIP : TwoRegsPosLoadXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00011>;
 def LdbuXIN : TwoRegsNegLoadXIOp<"ld.bu", 0b111111, 0b0110111000, 0b00101>;
 def LdbuXIV : Load48BitsOp<"ld.bu.l", 0b111101, 0b00000, 0b0101>;
@@ -157,6 +318,23 @@ def LdwXIN : TwoRegsNegLoadXIOp<"ld.w", 0b111111, 0b0110111100, 0b00100>;
 def Ldlbu : LoadRegRegOp<"ldl.bu", 0b00001111111, 0b01101110000>;
 def Ldlhu : LoadRegRegOp<"ldl.hu", 0b00001111111, 0b01101110100>;
 def Ldlw : LoadRegRegOp<"ldl.w", 0b00000111111, 0b01101111000>;
+def Loop : RH850Instruction {
+  bits<32> Inst;
+  bits<16> disp;
+  bits<5> reg;
+  // By the official documentation, there is no restriction
+  // on which register to use.
+  // FIXME: Double check that it is true since it sounds wrong
+  let InOperandList = (ins I32: $reg, Disp16Operand: $disp);
+  let OutOperandList = (outs I32: $dst);
+  let AsmString = "loop $reg, $disp";
+  let Inst{31-21} = 0b00000110111;
+  let Inst{20-16} = reg;
+  let Inst{15-0} = disp;
+  let Inst{0} = 1;
+  let Constraints = "$dst = $reg";
+}
+
 def Nop : ConstantCode16BitsOp<"nop", 0b0000000000000000>;
 def Popsp: SpOp<"popsp", 0b01100111111, 0b00101100000>;
 def Prepare : RH850Instruction {
@@ -238,6 +416,19 @@ def PrepareI32 : RH850Instruction {
 
 def Pushsp: SpOp<"pushsp", 0b01000111111, 0b00101100000>;
 def Rie : ConstantCode16BitsOp<"rie", 0b0000000001000000>;
+def RieImm : RH850Instruction {
+  bits<32> Inst;
+  bits<5> imm5;
+  bits<4> imm4;
+  let OutOperandList = (outs);
+  let InOperandList = (ins Imm5UOperand:$imm5, Imm4UOperand: $imm4);
+  let AsmString = "rie $imm5, $imm4";
+  let Inst{31-27} = imm5;
+  let Inst{26-20} = 0b1111111;
+  let Inst{19-16} = imm4;
+  let Inst{15-0} = 0;
+}
+
 defm SatAdd : BinaryRegRegOrImmOp<"satadd", 0b000110, 0b010001, [SR]>;
 def Sldb : ShortLoadStoreOpCode4BitsOp<"sld.b", 0b0110>;
 def Sldbu : ShortLoadStoreOpCode7BitsOp<"sld.bu", 0b0000110>;
@@ -285,186 +476,12 @@ foreach cond = !listremove(AllConds, [CondT, CondN, CondP]) in {
   }
 }
 
-def BT : RH850Instruction {
-  bits<16> Inst;
-  let InOperandList = (ins Disp9Operand: $disp);
-  let OutOperandList = (outs);
-  let AsmString = "bt $disp";
-  bits<4> opCode;
-  bits<9> disp;
-  let Inst{15-11} = disp{8-4};
-  let Inst{10-7} = 0b1011;
-  let Inst{6-4} = disp{3-1};
-  let Inst{3-0} = CondT.encoding;
-}
-def BR : CondAliasMnemonic<"b", "r", "t">;
-
-def CallT : RH850Instruction {
-  bits<16> Inst;
-  bits<6> imm;
-  let InOperandList = (ins Imm6UOperand: $imm);
-  let OutOperandList = (outs);
-  let AsmString = "callt $imm";
-  let Inst{15-6} = 0b0000001000;
-  let Inst{5-0} = imm;
-}
-
-def Dispose : RH850Instruction {
-  bits<32> Inst;
-  bits<5> imm;
-  bits<12> reglist;
-  let InOperandList = (ins Imm6UOperand: $imm, RH850RegList: $reglist);
-  let OutOperandList = (outs);
-  let AsmString = "dispose $imm, $reglist";
-  let Inst{31-22} = 0b0000011001;
-  let Inst{21-17} = imm;
-  let Inst{16-5} = reglist;
-  let Inst{4-0} = 0;
-}
-
-def DisposeReg : RH850Instruction {
-  bits<32> Inst;
-  bits<5> imm;
-  bits<5> reg;
-  bits<12> reglist;
-  let InOperandList = (ins Imm6UOperand: $imm,
-                           RH850RegList: $reglist,
-                           BracketedI32Dest: $reg);
-  let OutOperandList = (outs);
-  let AsmString = "dispose $imm, $reglist, $reg";
-  let Inst{31-22} = 0b0000011001;
-  let Inst{21-17} = imm;
-  let Inst{16-5} = reglist;
-  let Inst{4-0} = reg;
-}
-
-def JmpOneReg : RH850Instruction {
-  bits<16> Inst;
-  bits<5> reg;
-  let InOperandList = (ins BracketedI32Dest: $reg);
-  let OutOperandList = (outs);
-  let AsmString = "jmp $reg";
-  let Inst{15-5} = 0b00000000011;
-  let Inst{4-0} = reg;
-}
-
-
-def JarlV : RH850Instruction {
-  bits<32> Inst;
-  bits<5> reg;
-  bits<22> disp;
-  let InOperandList = (ins Disp22Operand: $disp, I32: $reg);
-  let OutOperandList = (outs I32Dest: $dst);
-  let AsmString = "jarl $disp, $reg";
-  let Inst{31-27} = reg;
-  let Inst{26-22} = 0b11110;
-  let Inst{21-0} = disp;
-  let Constraints = "$dst = $reg";
-}
-
-def JrV : RH850Instruction {
-  bits<32> Inst;
-  bits<22> disp;
-  let InOperandList = (ins Disp22Operand: $disp);
-  let OutOperandList = (outs);
-  let AsmString = "jr $disp";
-  let Inst{31-22} = 0b0000011110;
-  let Inst{21-0} = disp;
-}
-
-
-def JrXV : Jump48BitsInstr {
-  let OutOperandList = (outs);
-  let InOperandList = (ins Disp32Operand:$disp32);
-  let AsmString = "jr.l $disp32";
-  bits<32> disp32;
-  let reg0 = 0b00000;
-  let reg1 = 0b00000;
-  let opCode = 0b010111;
-  let dispHigh = disp32{31-16};
-  let dispLow = disp32{15-0};
-}
-
-def JarlXV : Jump48BitsInstr {
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Disp32Operand:$disp32, I32:$src);
-  let AsmString = "jarl.l $disp32, $src";
-  bits<32> disp32;
-  bits<5> src;
-  let reg0 = 0b00000;
-  let reg1 = src;
-  let opCode = 0b010111;
-  let dispHigh = disp32{31-16};
-  let dispLow = disp32{15-0};
-  let Constraints = "$dst = $src";
-}
-
-def JmpXV : Jump48BitsInstr {
-  let OutOperandList = (outs);
-  let InOperandList = (ins Disp32Operand:$disp32, BracketedI32Dest:$src);
-  let AsmString = "jmp $disp32, $src";
-  bits<32> disp32;
-  bits<5> src;
-  let reg0 = 0b00000;
-  let reg1 = src;
-  let opCode = 0b110111;
-  let dispHigh = disp32{31-16};
-  let dispLow = disp32{15-0};
-}
-
-def Loop : RH850Instruction {
-  bits<32> Inst;
-  bits<16> disp;
-  bits<5> reg;
-  // By the official documentation, there is no restriction
-  // on which register to use.
-  // FIXME: Double check that it is true since it sounds wrong
-  let InOperandList = (ins I32: $reg, Disp16Operand: $disp);
-  let OutOperandList = (outs I32: $dst);
-  let AsmString = "loop $reg, $disp";
-  let Inst{31-21} = 0b00000110111;
-  let Inst{20-16} = reg;
-  let Inst{15-0} = disp;
-  let Inst{0} = 1;
-  let Constraints = "$dst = $reg";
-}
-
-def LdbuVII : RH850Instruction {
-  bits<32> Inst;
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Disp16Operand:$disp16, I32:$src1, I32Dest: $src2);
-  let AsmString = "ld.bu $disp16, $src1, $src2";
-  bits<16> disp16;
-  bits<5> src1;
-  bits<5> src2;
-  let Inst{31-27} = src2;
-  let Inst{26-22} = 0b11110;
-  let Inst{21} = disp16{0};
-  let Inst{20-16} = src1;
-  let Inst{15-1} = disp16{15-1};
-  let Inst{0} = 1;
-  let Constraints = "$dst = $src2";
-}
-
-def RieImm : RH850Instruction {
-  bits<32> Inst;
-  bits<5> imm5;
-  bits<4> imm4;
-  let OutOperandList = (outs);
-  let InOperandList = (ins Imm5UOperand:$imm5, Imm4UOperand: $imm4);
-  let AsmString = "rie $imm5, $imm4";
-  let Inst{31-27} = imm5;
-  let Inst{26-20} = 0b1111111;
-  let Inst{19-16} = imm4;
-  let Inst{15-0} = 0;
-}
-
 class SasfInst<ConditionCase cond> : RH850Instruction {
   bits<32> Inst;
   bits<5> src;
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src);
-  let AsmString = !strconcat("sasf", !strconcat(cond.name, " $src"));
+  let AsmString = "sasf" # cond.name # " $src";
   let Inst{31-27} = src;
   let Inst{26-20} = 0b1111110;
   let Inst{19-16} = cond.encoding;
