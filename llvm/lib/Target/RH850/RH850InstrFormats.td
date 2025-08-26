@@ -513,37 +513,52 @@ class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
 // Format VII
 //-------------------------------------------------------------------//
 
-class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore32BitsInstr {
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins Imm16UOperand:$disp16, I32:$src1, I32: $src2);
-  let AsmString = !strconcat(mnemonic, " $disp16, $src1, $src2");
+class LoadStore16BitsGenericOp<bits<6> opCodeBits> : LoadStore32BitsInstr {
+  let InOperandList = (ins Imm16UOperand:$disp16, I32:$reg0, I32: $reg1);
   bits<16> disp16;
-  bits<5> src1;
-  bits<5> src2;
-  let reg0 = src1;
-  let reg1 = src2;
   let opCode = opCodeBits;
   let subOpCode = disp16{0};
   let disp = disp16;
-  let Constraints = "$dst = $src2";
 }
 
-class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bits<1> Constraint> : Load16BitsOp<mnemonic, opCodeBits> {
+class Load16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore16BitsGenericOp<opCodeBits> {
+  let OutOperandList = (outs I32Dest: $dst);
+  let AsmString = !strconcat(mnemonic, " $disp16, $reg0, $reg1");
+  let Constraints = "$dst = $reg1";
+}
+class Store16BitsOp<string mnemonic, bits<6> opCodeBits> : LoadStore16BitsGenericOp<opCodeBits> {
+  let OutOperandList = (outs);
+  let AsmString = !strconcat(mnemonic, " $reg1, $disp16, $reg0");
+}
+
+class Load16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bit Constraint> : Load16BitsOp<mnemonic, opCodeBits> {
   let subOpCode = Constraint;
 }
 
-class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
+class Store16BitsConstraintOp<string mnemonic, bits<6> opCodeBits, bit Constraint> : Store16BitsOp<mnemonic, opCodeBits> {
+  let subOpCode = Constraint;
+}
+
+class LoadStoreRegRegOp<bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
   bits<32> Inst;
-  let OutOperandList = (outs I32Dest: $dst);
-  let InOperandList = (ins BracketedI32:$src1, I32: $src2);
-  let AsmString = !strconcat(mnemonic, " $src1, $src2");
   bits<5> src1;
   bits<5> src2;
+  let InOperandList = (ins BracketedI32:$src1, I32: $src2);
   let Inst{31-21} = opCodeBits;
   let Inst{20-16} = src1;
   let Inst{15-11} = src2;
   let Inst{10-0} = subOpCodeBits;
+}
+
+class LoadRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : LoadStoreRegRegOp<opCodeBits, subOpCodeBits> {
+  let OutOperandList = (outs I32Dest: $dst);
+  let AsmString = !strconcat(mnemonic, " $src1, $src2");
   let Constraints = "$dst = $src2";
+}
+
+class StoreRegRegOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : LoadStoreRegRegOp<opCodeBits, subOpCodeBits> {
+  let OutOperandList = (outs);
+  let AsmString = !strconcat(mnemonic, " $src2, $src1");
 }
 
 class Imm5RegRegOp<string mnemonic, bits<6> opCodeBits, bits<11> subOpCodeBits> : RH850Instruction {
@@ -637,30 +652,50 @@ class SCHLikeOp<string mnemonic, bits<2> subOpCodeLowBits> : ExtRegInstr {
 // Format XI
 //-------------------------------------------------------------------//
 
-class TwoRegsNegFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
-    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
-    let InOperandList = (ins BracketedNegI32Dest:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic, " $src0, $src1");
-    bits<5> src0;
-    bits<5> src1;
-    let reg1 = constantReg2;
-    let reg0 = src0;
-    let reg2 = src1;
+// Base class for Load/Store operation with bracketed negative arguments.
+// This class should not be used as is, the Load and Store sub-classes are to be used depending on the case.
+class TwoRegsNegFormatXIOp<bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> : ThreeRegInstr{
+    let InOperandList = (ins BracketedNegI32Dest:$reg0, I32:$reg2);
+    let reg1 = constantReg1;
     let opCode = opCodeBits;
     let subOpCode = subOpCodeBits;
 }
 
-class TwoRegsPosFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
+class TwoRegsNegLoadXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
+    TwoRegsNegFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
     let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
-    let InOperandList = (ins BracketedPosI32Dest:$src0, I32:$src1);
-    let AsmString = !strconcat(mnemonic, " $src0, $src1");
-    bits<5> src0;
-    bits<5> src1;
-    let reg1 = constantReg2;
-    let reg0 = src0;
-    let reg2 = src1;
+    let AsmString = !strconcat(mnemonic, " $reg0, $reg2");
+    let Constraints = "$dst0 = $reg0, $dst1 = $reg2";
+}
+
+class TwoRegsNegStoreXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
+    TwoRegsNegFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
+    let OutOperandList = (outs I32Dest:$dst0);
+    let AsmString = !strconcat(mnemonic, " $reg2, $reg0");
+    let Constraints = "$dst0 = $reg0";
+}
+
+// Base class for Load/Store operation with bracketed positive arguments.
+// This class should not be used as is, the Load and Store sub-classes are to be used depending on the case.
+class TwoRegsPosFormatXIOp<bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> : ThreeRegInstr{
+    let InOperandList = (ins BracketedPosI32Dest:$reg0, I32:$reg2);
+    let reg1 = constantReg1;
     let opCode = opCodeBits;
     let subOpCode = subOpCodeBits;
+}
+
+class TwoRegsPosLoadXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
+    TwoRegsPosFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
+    let OutOperandList = (outs I32Dest:$dst0, I32Dest:$dst1);
+    let AsmString = !strconcat(mnemonic, " $reg0, $reg2");
+    let Constraints = "$dst0 = $reg0, $dst1 = $reg2";
+}
+
+class TwoRegsPosStoreXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg1> :
+    TwoRegsPosFormatXIOp<opCodeBits, subOpCodeBits, constantReg1> {
+    let OutOperandList = (outs I32Dest:$dst0);
+    let AsmString = !strconcat(mnemonic, " $reg2, $reg0");
+    let Constraints = "$dst0 = $reg0";
 }
 
 class TwoRegsFormatXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, bits<5> constantReg2> : ThreeRegInstr{
@@ -813,23 +848,29 @@ multiclass BinaryCondImmReqToReq<
 // Format XIV
 //-------------------------------------------------------------------//
 
-class Load48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> : LoadStore48BitsInstr {
-  let OutOperandList = (outs I32Dest: $dst);
+class LoadStore48BitsOp<bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> : LoadStore48BitsInstr {
   // The displacement is represented as an immediate because it can be an odd number
   // while displacement usually can´t
-  let InOperandList = (ins Imm23UOperand:$disp23, I32:$src0, I32:$src1);
-  let AsmString = !strconcat(mnemonic, " $disp23, $src0, $src1");
+  let InOperandList = (ins Imm23UOperand:$disp23, I32:$reg0, I32:$reg1);
   bits<23> disp23;
-  bits<5> src0;
-  bits<5> src1;
-  let reg0 = src0;
-  let reg1 = src1;
   let opCode = opCodeBits;
   let subOpCode0 = subOpCode0Bits;
   let subOpCode1 = subOpCode1Bits;
   let dispLow = disp23{6-0};
   let dispHigh = disp23{22-7};
-  let Constraints = "$dst = $src1";
+}
+
+class Load48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> :
+    LoadStore48BitsOp<opCodeBits, subOpCode0Bits, subOpCode1Bits> {
+  let OutOperandList = (outs I32Dest: $dst);
+  let AsmString = !strconcat(mnemonic, " $disp23, $reg0, $reg1");
+  let Constraints = "$dst = $reg1";
+}
+
+class Store48BitsOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<4> subOpCode1Bits> :
+    LoadStore48BitsOp<opCodeBits, subOpCode0Bits, subOpCode1Bits> {
+  let OutOperandList = (outs);
+  let AsmString = !strconcat(mnemonic, " $reg1, $disp23, $reg0");
 }
 
 class Load48Bits5BitsSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<5> subOpCode1Bits> : RH850Instruction {

@@ -1,0 +1,14 @@
+# RUN: llvm-mc -triple=rh850 -show-encoding %s \
+# RUN:        | FileCheck %s
+
+# CHECK: encoding: [0x6d,0x57,0xbd,0x00]
+st.h r10, 189, r13
+
+# CHECK: encoding: [0xad,0x07,0x3d,0x56,0x8c,0x00]
+st.h.l r10, 18019, r13
+
+# CHECK: encoding: [0xec,0x17,0x76,0x5b]
+st.h r11, [r12]+
+
+# CHECK: encoding: [0xec,0x27,0x76,0x43]
+st.h r8, [r12]-
