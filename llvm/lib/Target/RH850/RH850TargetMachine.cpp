@@ -12,8 +12,13 @@
 
 #include "RH850TargetMachine.h"
 #include "TargetInfo/RH850TargetInfo.h"
+#include "llvm/CodeGen/GlobalISel/IRTranslator.h"
+#include "llvm/CodeGen/GlobalISel/InstructionSelect.h"
+#include "llvm/CodeGen/GlobalISel/Legalizer.h"
+#include "llvm/CodeGen/GlobalISel/RegBankSelect.h"
 #include "llvm/CodeGen/TargetLoweringObjectFileImpl.h"
 #include "llvm/CodeGen/TargetPassConfig.h"
+#include "llvm/IR/Instruction.h"
 #include "llvm/MC/TargetRegistry.h"
 #include "llvm/Support/CodeGen.h"
 #include "llvm/Support/ErrorHandling.h"
@@ -53,6 +58,8 @@ RH850TargetMachine::RH850TargetMachine(const Target &T, const Triple &TT,
                                getEffectiveRelocModel(RM),
                                getEffectiveCodeModel(CM, CodeModel::Small), OL),
       TLOF(std::make_unique<TargetLoweringObjectFileELF>()) {
+  setGlobalISel(true);
+  setGlobalISelAbort(GlobalISelAbortMode::Enable);
   initAsmInfo();
 }
 
@@ -65,6 +72,26 @@ public:
 
   RH850TargetMachine &getRH850TargetMachine() const {
     return getTM<RH850TargetMachine>();
+  }
+
+  bool addIRTranslator() override {
+    addPass(new IRTranslator(getOptLevel()));
+    return false;
+  }
+
+  bool addLegalizeMachineIR() override {
+    addPass(new Legalizer());
+    return false;
+  }
+
+  bool addRegBankSelect() override {
+    addPass(new RegBankSelect());
+    return false;
+  }
+
+  bool addGlobalInstructionSelect() override {
+    addPass(new InstructionSelect(getOptLevel()));
+    return false;
   }
 };
 } // namespace

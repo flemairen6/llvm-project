@@ -12,14 +12,17 @@ tablegen(LLVM RH850GenAsmMatcher.inc -gen-asm-matcher)
 add_public_tablegen_target(RH850CommonTableGen)
 
 add_llvm_target(RH850CodeGen
+  RH850AsmPrinter.cpp
   RH850InstrInfo.cpp
   RH850RegisterInfo.cpp
   RH850TargetMachine.cpp
   RH850Subtarget.cpp
 
   LINK_COMPONENTS
+  AsmPrinter
   CodeGen
   Core
+  GlobalISel
   MC
   RH850Desc
   RH850Info
