@@ -8,10 +8,12 @@ tablegen(LLVM RH850GenSubtargetInfo.inc -gen-subtarget)
 tablegen(LLVM RH850GenMCCodeEmitter.inc -gen-emitter)
 tablegen(LLVM RH850GenAsmWriter.inc -gen-asm-writer)
 tablegen(LLVM RH850GenAsmMatcher.inc -gen-asm-matcher)
+tablegen(LLVM RH850GenCallingConv.inc -gen-callingconv)
 
 add_public_tablegen_target(RH850CommonTableGen)
 
 add_llvm_target(RH850CodeGen
+  GIsel/RH850CallLowering.cpp
   RH850AsmPrinter.cpp
   RH850InstrInfo.cpp
   RH850RegisterInfo.cpp
