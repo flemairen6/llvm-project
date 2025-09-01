@@ -22,7 +22,9 @@ def SR : Register<"SR">;
 // Comments are verbatiom from Renesas doc
 
 // r0 Zero register Always retains 0
-def R0 : RH850GPRegister<0, ["zero"]>;
+def R0 : RH850GPRegister<0, ["zero"]> {
+  let isConstant = true;
+}
 
 // r1 Assembler reserved register Used as working register for generating addresses
 def R1 : RH850GPRegister<1>;
