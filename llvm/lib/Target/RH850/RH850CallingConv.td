@@ -19,9 +19,9 @@
 //===----------------------------------------------------------------------===//
 
 /// This is the root return-value convention for the RH850 backend.
+let Entry = 1 in
 def RetCC_RH850_Common : CallingConv<[
-    CCIfType<[i1,i8,i16,i32], CCAssignToReg<[R10]>>,
-    CCIfType<[i64], CCAssignToReg<[E5]>>,
+    CCIfType<[i1,i8,i16,i32], CCAssignToReg<[R10,R11]>>
 ]>;
 
 //===----------------------------------------------------------------------===//
@@ -30,10 +30,12 @@ def RetCC_RH850_Common : CallingConv<[
 
 /// CC_RH850_Common - In all RH850 calling conventions, extra integers, FP
 /// values and structs are spilled on the stack.
+let Entry = 1 in
 def CC_RH850_Common : CallingConv<[
   // Integer values of less than 4 bytes are promoted.
-  CCIfType<[i1,i8],  CCPromoteToType<i16>>,
-  CCIfType<[i16,i32], CCAssignToReg<[R6,R7,R8,R9]>>,
+  CCIfType<[i1,i8, i16],  CCPromoteToType<i32>>,
+  CCIfType<[i32], CCAssignToReg<[R6,R7,R8,R9]>>,
+  CCIfByVal<CCAssignToRegAndStack<[R6,R7,R8,R9], 4, 4>>,
   CCAssignToStack<4, 4>
 ]>;
 

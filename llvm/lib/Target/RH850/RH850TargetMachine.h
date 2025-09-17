@@ -15,9 +15,14 @@
 
 #include "llvm/CodeGen/CodeGenTargetMachineImpl.h"
 #include "llvm/IR/DataLayout.h"
+#include "RH850Subtarget.h"
+
+#include<memory>
+#include<optional>
 
 namespace llvm {
 class RH850TargetMachine : public CodeGenTargetMachineImpl {
+  mutable std::unique_ptr<RH850Subtarget> SubtargetSingleton;
   std::unique_ptr<TargetLoweringObjectFile> TLOF;
 
 public:
@@ -32,6 +37,8 @@ public:
   TargetLoweringObjectFile *getObjFileLowering() const override {
     return TLOF.get();
   }
+  const RH850Subtarget *getSubtargetImpl(const Function &F) const override;
+  TargetTransformInfo getTargetTransformInfo(const Function &F) const override;
 };
 } // namespace llvm
 

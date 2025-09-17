@@ -30,11 +30,13 @@ RH850RegisterInfo::RH850RegisterInfo() : RH850GenRegisterInfo(RH850::R3) {}
 
 const MCPhysReg *
 RH850RegisterInfo::getCalleeSavedRegs(const MachineFunction *MF) const {
-  static const std::array<MCPhysReg, 13> CalleeSaved{
-      RH850::R20, RH850::R21, RH850::R22, RH850::R23, RH850::R24,
-      RH850::R25, RH850::R26, RH850::R27, RH850::R28, RH850::R29,
-      RH850::R30, RH850::R31, 0};
-  return CalleeSaved.data();
+  return CSR_STD_SaveList;
+}
+
+const uint32_t *
+RH850RegisterInfo::getCallPreservedMask(const MachineFunction &MF,
+                                        CallingConv::ID CC) const {
+  return CSR_STD_RegMask;
 }
 
 BitVector RH850RegisterInfo::getReservedRegs(const MachineFunction &MF) const {

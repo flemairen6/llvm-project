@@ -12,6 +12,45 @@
 
 include "RH850InstrFormats.td"
 
+// Target-independent type requirements, but with target-specific formats.
+def SDT_CallSeqStart : SDCallSeqStart<[SDTCisVT<0, i32>,
+                                       SDTCisVT<1, i32>]>;
+def SDT_CallSeqEnd   : SDCallSeqEnd<[SDTCisVT<0, i32>,
+                                     SDTCisVT<1, i32>]>;
+def RH850Call : SDNode<"RH850ISD::CALL",
+                        SDTypeProfile<0, -1, [SDTCisPtrTy<0>]>,
+                        [SDNPHasChain, SDNPOptInGlue, SDNPOutGlue,SDNPVariadic]>;
+
+let Defs = [R31], Uses = [R31] in {
+def ADJCALLSTACKDOWN : RH850Instruction {
+  let InOperandList = (ins i32imm:$amt1, i32imm:$amt2);
+  let OutOperandList = (outs);
+  let isPseudo = 1;
+  let isCodeGenOnly = 1;
+  let Size = 4;
+  let Pattern = [(SDNode<"ISD::CALLSEQ_START", SDT_CallSeqStart,
+                           [SDNPHasChain, SDNPOutGlue]> timm:$amt1, timm:$amt2)];
+}
+def ADJCALLSTACKUP   : RH850Instruction {
+  let InOperandList = (ins i32imm:$amt1, i32imm:$amt2);
+  let OutOperandList = (outs);
+  let isPseudo = 1;
+  let isCodeGenOnly = 1;
+  let Size = 4;
+  let Pattern = [(SDNode<"ISD::CALLSEQ_END", SDT_CallSeqEnd,
+                           [SDNPHasChain, SDNPOptInGlue, SDNPOutGlue]> timm:$amt1, timm:$amt2)];
+}
+} // Defs = [R31], Uses = [R31]
+
+let isCall = 1, isPseudo = 1, Defs = [R31], Uses = [R3] in
+def CALL : RH850Instruction{
+  let InOperandList = (ins i32imm:$tgt);
+  let OutOperandList = (outs);
+  let AsmString = "call $tgt";
+  let Pattern = [(RH850Call tglobaladdr:$tgt)];
+}
+
+
 let Defs = [SR] in {
   def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000>;
   def And : BinaryRegRegOp<"and", 0b001010>;

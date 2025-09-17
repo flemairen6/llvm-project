@@ -11,6 +11,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "RH850TargetMachine.h"
+#include "RH850TargetTransformInfo.h"
 #include "TargetInfo/RH850TargetInfo.h"
 #include "llvm/CodeGen/GlobalISel/IRTranslator.h"
 #include "llvm/CodeGen/GlobalISel/InstructionSelect.h"
@@ -98,4 +99,27 @@ public:
 
 TargetPassConfig *RH850TargetMachine::createPassConfig(PassManagerBase &PM) {
   return new RH850PassConfig(*this, PM);
+}
+
+const RH850Subtarget *
+RH850TargetMachine::getSubtargetImpl(const Function &F) const {
+  Attribute CPUAttr = F.getFnAttribute("target-cpu");
+  Attribute FSAttr = F.getFnAttribute("target-features");
+
+  StringRef CPU = CPUAttr.isValid() ? CPUAttr.getValueAsString() : TargetCPU;
+  StringRef FS = FSAttr.isValid() ? FSAttr.getValueAsString() : TargetFS;
+
+  // Eventually, we'll want to hook up a different subtarget based on at the
+  // target feature, target cpu, and tune cpu attached to F, but as of now,
+  // the target doesn't support anything fancy so we just have one subtarget
+  // for everything.
+  if (!SubtargetSingleton)
+    SubtargetSingleton =
+        std::make_unique<RH850Subtarget>(TargetTriple, CPU, FS, *this);
+  return SubtargetSingleton.get();
+}
+
+TargetTransformInfo
+RH850TargetMachine::getTargetTransformInfo(const Function &F) const {
+  return TargetTransformInfo{std::make_unique<RH850TTIImpl>(this, F)};
 }

@@ -33,13 +33,12 @@ struct RH850CCState : public CCState {
       : CCState(CC, IsVarArg, MF, Locs, C), ArgTypeList(ArgTypes) {}
 };
 
-/// NOTE this function is used to select registers for formal arguments and call
-/// FIXME: Handling on pointer arguments is not complete
-
 bool CC_RH850_Common(unsigned ValNo, MVT ValVT, MVT LocVT,
-    CCValAssign::LocInfo LocInfo, ISD::ArgFlagsTy ArgFlags,
-    CCState &State);
-
+                     CCValAssign::LocInfo LocInfo, ISD::ArgFlagsTy ArgFlags,
+                     CCState &State);
+bool RetCC_RH850_Common(unsigned ValNo, MVT ValVT, MVT LocVT,
+                        CCValAssign::LocInfo LocInfo, ISD::ArgFlagsTy ArgFlags,
+                        CCState &State);
 } // namespace llvm
 
 #endif // LLVM_LIB_TARGET_M68K_M68KCALLINGCONV_H

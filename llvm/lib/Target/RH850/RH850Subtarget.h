@@ -13,9 +13,16 @@
 #ifndef LLVM_LIB_TARGET_RH850_RH850SUBTARGET_H
 #define LLVM_LIB_TARGET_RH850_RH850SUBTARGET_H
 
+#include "RH850ISelLowering.h"
 
 #include "RH850FrameLowering.h"
+#include "RH850InstrInfo.h"
+#include "RH850RegisterInfo.h"
+#include "llvm/CodeGen/GlobalISel/CallLowering.h"
+#include "llvm/CodeGen/GlobalISel/LegalizerInfo.h"
 #include "llvm/CodeGen/TargetSubtargetInfo.h"
+
+#include <memory>
 
 #define GET_SUBTARGETINFO_HEADER
 #include "RH850GenSubtargetInfo.inc"
@@ -25,8 +32,39 @@ class StringRef;
 class RH850TargetMachine;
 
 class RH850Subtarget : public RH850GenSubtargetInfo {
-  using RH850GenSubtargetInfo::RH850GenSubtargetInfo;
+private:
+  RH850TargetLowering TLInfo;
+  RH850RegisterInfo RegisterInfo;
+  RH850FrameLowering FrameLowering;
+  RH850InstrInfo InstrInfo;
 
+  std::unique_ptr<CallLowering> CallLoweringInfo;
+  std::unique_ptr<LegalizerInfo> Legalizer;
+  std::unique_ptr<RegisterBankInfo> RegBankInfo;
+
+public:
+  RH850Subtarget(const Triple &TT, StringRef CPU, StringRef FS,
+                 const RH850TargetMachine &TM);
+
+  const RH850InstrInfo *getInstrInfo() const override { return &InstrInfo; }
+  const RH850TargetLowering *getTargetLowering() const override {
+    return &TLInfo;
+  }
+
+  const RH850RegisterInfo *getRegisterInfo() const override {
+    return &RegisterInfo;
+  }
+
+  const RH850FrameLowering *getFrameLowering() const override {
+    return &FrameLowering;
+  }
+
+  const LegalizerInfo *getLegalizerInfo() const override {
+    return Legalizer.get();
+  }
+
+  const CallLowering *getCallLowering() const override;
+  const RegisterBankInfo *getRegBankInfo() const override;
   static void ParseSubtargetFeatures(StringRef CPU, StringRef TuneCPU, StringRef FS);
 };
 } // namespace llvm

@@ -11,6 +11,7 @@ include "llvm/Target/Target.td"
 include "RH850RegisterInfo.td"
 include "RH850InstrInfo.td"
 include "RH850CallingConv.td"
+include "GISel/RH850RegisterBanks.td"
 
 def RH850InstrInfo : InstrInfo;
 

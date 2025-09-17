@@ -209,6 +209,10 @@ public:
     Inst.addOperand(MCOperand::createImm(getImm()));
   }
 
+  inline void addImmOperands(MCInst &Inst, unsigned N) const {
+    addImmOperand(Inst, N);
+  }
+
   inline void addNZVecOperand(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createImm(getNZVec()));
