@@ -19,6 +19,12 @@ class Signedness<string prefix, string completeName> {
 def Signed : Signedness<"S", "Signed">;
 def Unsigned : Signedness<"U", "Unsigned">;
 
+class RH850ImmValueHelper<int bitwidth, Signedness signedness> {
+  int min = !if(!eq(signedness, Unsigned), 0, !mul(!shl(1, !sub(bitwidth, 1)), -1));
+  int max = !sub(!shl(1, !if(!eq(signedness, Unsigned), bitwidth, !sub(bitwidth, 1))), 1);
+  string constraint = "return Imm >= " # min # " && " "Imm <= " # max # ";";
+}
+
 class RH850ImmAsmOp<int bitwidth, Signedness signedness> : AsmOperandClass {
   let Name = "Imm" # bitwidth # "BitsI32" # signedness.Prefix;
   let ParserMethod = "tryParseImmXBits32<" # bitwidth #", SignSema::" # signedness.Name # ">";
@@ -26,7 +32,7 @@ class RH850ImmAsmOp<int bitwidth, Signedness signedness> : AsmOperandClass {
   let RenderMethod = "addImmOperand";
 }
 
-class RH850ImmediateOp<int bitwidth, Signedness signedness> : Operand<i32> {
+class RH850ImmediateOp<int bitwidth, Signedness signedness> : Operand<i32>, ImmLeaf<i32, RH850ImmValueHelper<bitwidth, signedness>.constraint > {
   let ParserMatchClass = RH850ImmAsmOp<bitwidth, signedness>;
   let OperandType = "OPERAND_IMMEDIATE";
 }

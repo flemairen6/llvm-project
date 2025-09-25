@@ -306,6 +306,7 @@ def MovImm32Reg : Jump48BitsInstr {
   let opCode = 0b110001;
   let dispHigh = imm32{31-16};
   let dispLow = imm32{15-0};
+  let Pattern = [(set I32Dest:$reg1, Imm32SOperand:$imm32)];
 }
 
 defm Mul : MulLike<"mul", 0b010010, 0b0100010000>;
