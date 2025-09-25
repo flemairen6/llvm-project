@@ -830,9 +830,14 @@ class SpOp<string mnemonic, bits<11> opCodeBits, bits<11> subOpCodeBits> : RH850
   let Inst{10-0} = subOpCodeBits;
 }
 
-multiclass BinaryRegRegOrImmOp<string mnemonic, bits<6> fromRegOpCode, bits<6> fromImmOpCode, list<Register> Defs = []> {
+multiclass BinaryRegRegOrImmOp<string mnemonic,
+                               bits<6> fromRegOpCode,
+                               bits<6> fromImmOpCode,
+                               list<Register> Defs = [],
+                               list<dag> RegRegPattern = []> {
   let Defs = Defs in {
-    def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
+    let Pattern = RegRegPattern in
+      def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
     def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
   }
 }

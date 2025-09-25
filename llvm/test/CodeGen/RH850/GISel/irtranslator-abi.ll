@@ -9,6 +9,14 @@ define void @empty() {
   ret void
 }
 
+define i32 @add(i32 %a, i32 %b) {
+  ; CHECK-LABEL: name: empty
+  ; CHECK: bb.1 (%ir-block.0):
+  ; CHECK-NEXT:   DisposeReg 0, 0, $r31
+  %1 = add i32 %a, %b
+  ret i32 %1
+}
+
 ; Check that we directly select the non-pseudo instruction
 ; when the immediate is in the [0,127] range.
 define i32 @retCstInRange() {

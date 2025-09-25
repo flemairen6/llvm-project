@@ -66,6 +66,7 @@ bool lowerRH850MachineInstrToMCInst(const MachineInstr *MI, MCInst &OutMCI) {
 void RH850AsmPrinter::emitInstruction(const MachineInstr *MI) {
   MCInst Tmp;
   lowerRH850MachineInstrToMCInst(MI, Tmp);
+  OutStreamer->emitInstruction(Tmp, getSubtargetInfo());
 }
 
 extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850AsmPrinter() {

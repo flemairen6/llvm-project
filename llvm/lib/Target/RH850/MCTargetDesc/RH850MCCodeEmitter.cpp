@@ -6,7 +6,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// This file implements the RH850 specific MC Code emitter
+// This file implements the RH850MCCodeEmitter specific MC Code emitter
 //
 //===----------------------------------------------------------------------===//
 #include "MCTargetDesc/RH850MCTargetDesc.h"

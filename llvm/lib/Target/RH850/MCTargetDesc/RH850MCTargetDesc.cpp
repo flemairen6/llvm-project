@@ -72,4 +72,5 @@ extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRH850TargetMC() {
   TargetRegistry::RegisterMCInstPrinter(RH850Target,
                                         createRH850InstPrinter);
   TargetRegistry::RegisterMCCodeEmitter(RH850Target, createRH850MCCodeEmitter);
+  TargetRegistry::RegisterMCAsmBackend(RH850Target, createRH850AsmBackend);
 }

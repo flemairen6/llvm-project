@@ -19,6 +19,7 @@
 #include "RH850InstrInfo.h"
 #include "RH850RegisterInfo.h"
 #include "llvm/CodeGen/GlobalISel/CallLowering.h"
+#include "llvm/CodeGen/GlobalISel/InstructionSelector.h"
 #include "llvm/CodeGen/GlobalISel/LegalizerInfo.h"
 #include "llvm/CodeGen/TargetSubtargetInfo.h"
 
@@ -41,6 +42,7 @@ private:
   std::unique_ptr<CallLowering> CallLoweringInfo;
   std::unique_ptr<LegalizerInfo> Legalizer;
   std::unique_ptr<RegisterBankInfo> RegBankInfo;
+  std::unique_ptr<InstructionSelector> InstrSelector;
 
 public:
   RH850Subtarget(const Triple &TT, StringRef CPU, StringRef FS,
@@ -65,6 +67,7 @@ public:
 
   const CallLowering *getCallLowering() const override;
   const RegisterBankInfo *getRegBankInfo() const override;
+  InstructionSelector *getInstructionSelector() const override;
   static void ParseSubtargetFeatures(StringRef CPU, StringRef TuneCPU, StringRef FS);
 };
 } // namespace llvm

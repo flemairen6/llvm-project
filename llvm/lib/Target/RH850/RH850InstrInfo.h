@@ -23,9 +23,30 @@ namespace llvm {
 
 class RH850InstrInfo : public RH850GenInstrInfo {
   const RH850RegisterInfo RI;
+
 public:
   RH850InstrInfo();
   const RH850RegisterInfo &getRegisterInfo() const { return RI; }
+
+  void storeRegToStackSlot(
+      MachineBasicBlock &MBB, MachineBasicBlock::iterator MI, Register SrcReg,
+      bool IsKill, int FrameIndex, const TargetRegisterClass *RC,
+      const TargetRegisterInfo *TRI, Register VReg,
+      MachineInstr::MIFlag Flags = MachineInstr::NoFlags) const override;
+
+  void loadRegFromStackSlot(
+      MachineBasicBlock &MBB, MachineBasicBlock::iterator MI, Register DestReg,
+      int FrameIndex, const TargetRegisterClass *RC,
+      const TargetRegisterInfo *TRI, Register VReg,
+      MachineInstr::MIFlag Flags = MachineInstr::NoFlags) const override;
+
+  /// Callback to materialize a register-to-regiter copy before \p MI in
+  /// \p MBB. The copy to materialize is DestReg = COPY SrcReg. The opcode
+  /// of the COPY needs to be the actual target-specific opcode.
+  void copyPhysReg(MachineBasicBlock &MBB, MachineBasicBlock::iterator MI,
+                   const DebugLoc &DL, Register DestReg, Register SrcReg,
+                   bool KillSrc, bool RenamableDest,
+                   bool RenamableSrc) const override;
 };
 
 } // namespace llvm

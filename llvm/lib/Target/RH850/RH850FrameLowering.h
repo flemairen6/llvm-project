@@ -25,16 +25,16 @@ class RH850Subtarget;
 
 class RH850FrameLowering : public TargetFrameLowering {
 public:
-  explicit RH850FrameLowering(const RH850Subtarget &sti)
+  explicit RH850FrameLowering(const RH850Subtarget &STI)
       : TargetFrameLowering(TargetFrameLowering::StackGrowsDown, Align(8), 0) {}
 
   void emitPrologue(MachineFunction &MF,
-                    MachineBasicBlock &MBB) const override {}
+                    MachineBasicBlock &MBB) const override;
   void emitEpilogue(MachineFunction &MF,
-                    MachineBasicBlock &MBB) const override {}
+                    MachineBasicBlock &MBB) const override;
 
 protected:
-  bool hasFPImpl(const MachineFunction &MF) const override { return false; }
+  bool hasFPImpl(const MachineFunction &MF) const override;
 };
 } // namespace llvm
 #endif // LLVM_LIB_TARGET_RH850_RH850FRAMELOWERING_H

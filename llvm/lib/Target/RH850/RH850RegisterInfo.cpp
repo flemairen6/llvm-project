@@ -41,18 +41,17 @@ RH850RegisterInfo::getCallPreservedMask(const MachineFunction &MF,
 
 BitVector RH850RegisterInfo::getReservedRegs(const MachineFunction &MF) const {
   constexpr uint32_t ReservedMask{RH850::R0 | RH850::R3 | RH850::R30};
-  BitVector Result;
+  BitVector Result{getNumRegs()};
   Result.setBitsInMask(&ReservedMask, 1);
   return Result;
 }
 
 Register RH850RegisterInfo::getFrameRegister(const MachineFunction &MF) const {
-  llvm_unreachable("getFrameRegister not yet implemented!");
+  return Register{};
 }
 
 bool RH850RegisterInfo::eliminateFrameIndex(llvm::MachineBasicBlock::iterator,
                                             int, unsigned int,
                                             llvm::RegScavenger *) const {
-
-  llvm_unreachable("eliminateFrameIndex not yet implemented!");
+  return false;
 }

@@ -26,8 +26,9 @@ using llvm::RH850::RegList;
 
 #define DEBUG_TYPE "asm-printer"
 
-void RH850InstPrinter::printInst(const MCInst *MI, uint64_t Address, StringRef Annot,
-                 const MCSubtargetInfo &STI, raw_ostream &OS) {
+void RH850InstPrinter::printInst(const MCInst *MI, uint64_t Address,
+                                 StringRef Annot, const MCSubtargetInfo &STI,
+                                 raw_ostream &OS) {
   if (!PrintAliases || !printAliasInstr(MI, Address, OS))
     printInstruction(MI, Address, OS);
 }
@@ -52,6 +53,10 @@ void RH850InstPrinter::printRegisterList(const MCInst *MI, uint64_t OpNo,
   assert(RegList::isValidValue(Value));
   RegList List{static_cast<uint32_t>(Value)};
   auto PrintComma{false};
+  if (Value == 0) {
+    O << "0";
+    return;
+  }
   for (unsigned I = RH850::R20; I <= RH850::R31; ++I) {
     if (List.isSet(I)) {
       if (PrintComma) {

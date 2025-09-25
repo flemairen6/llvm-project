@@ -1,4 +1,6 @@
 add_llvm_component_library(LLVMRH850Desc
+  RH850AsmBackend.cpp
+  RH850ELFObjectWriter.cpp
   RH850InstPrinter.cpp
   RH850MCCodeEmitter.cpp
   RH850MCTargetDesc.cpp

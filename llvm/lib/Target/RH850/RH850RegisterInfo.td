@@ -44,6 +44,7 @@ def R4 : RH850GPRegister<4, ["gp"]>;
 def R5 : RH850GPRegister<5, ["tp"]>;
 
 // r6 to r29 Register for addresses and data variables
+// r6 to r19 are caller save registers
 def R6 : RH850GPRegister<6>;
 def R7 : RH850GPRegister<7>;
 def R8 : RH850GPRegister<8>;
@@ -58,6 +59,8 @@ def R16 : RH850GPRegister<16>;
 def R17 : RH850GPRegister<17>;
 def R18 : RH850GPRegister<18>;
 def R19 : RH850GPRegister<19>;
+
+// r20 to r31 are callee save register
 def R20 : RH850GPRegister<20>;
 def R21 : RH850GPRegister<21>;
 def R22 : RH850GPRegister<22>;

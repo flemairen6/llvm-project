@@ -11,4 +11,19 @@
 
 #include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "llvm/Target/TargetMachine.h"
+
+namespace llvm {
+
+class InstructionSelector;
+class RH850TargetMachine;
+class RH850Subtarget;
+class RH850RegisterBankInfo;
+
+namespace RH850 {
+
+InstructionSelector *createInstructionSelector(const RH850TargetMachine &,
+                                               const RH850Subtarget &,
+                                               const RH850RegisterBankInfo &);
+}
+} // namespace llvm
 #endif // LLVM_LIB_TARGET_RH850_RH850_H

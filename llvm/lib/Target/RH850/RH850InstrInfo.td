@@ -138,7 +138,11 @@ let Defs = [SR] in {
   def XorI : BinaryRegRegUnsignedImmOp<"xori", 0b110101>;
 }
 
-defm Add : BinaryRegRegOrImmOp<"add", 0b001110, 0b010010, [SR]>;
+defm Add : BinaryRegRegOrImmOp<"add",
+                               0b001110,
+                               0b010010,
+                               [SR],
+                               [(set I32Dest:$dst, (add I32:$reg0, I32:$reg1))]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101, AllCondsButSaturate>;
 def BT : RH850Instruction {
   bits<16> Inst;
@@ -281,10 +285,17 @@ def JrXV : Jump48BitsInstr {
   let dispLow = disp32{15-0};
 }
 
-
 def MovEA : BinaryRegRegSignedImmOp<"movea", 0b110001>;
 def MovHi : BinaryRegRegSignedImmOp<"movhi", 0b110010>;
-def MovRegReg : BinaryRegRegOp<"mov", 0b000000>;
+def MovRegReg : RegRegInstr {
+  let OutOperandList = (outs I32Dest: $dst);
+  let InOperandList = (ins I32:$reg0);
+  let AsmString = "mov $reg0, $dst";
+  bits<5> dst;
+  let reg1 = dst;
+  let opCode = 0b000000;
+}
+
 def MovImm5Reg : BinaryRegImmOp<"mov", 0b010000>;
 def MovImm32Reg : Jump48BitsInstr {
   let OutOperandList = (outs I32Dest: $reg1);
@@ -482,7 +493,7 @@ def StbVII : Store16BitsOp<"st.b", 0b111010>;
 def StbXIP : TwoRegsPosStoreXIOp<"st.b", 0b111111, 0b0110111001, 0b00010>;
 def StbXIN : TwoRegsNegStoreXIOp<"st.b", 0b111111, 0b0110111001, 0b00100>;
 def StbXIV : Store48BitsOp<"st.b.l", 0b111100, 0b00000, 0b1101>;
-def Stddw: Store48BitsOp<"st.dw", 0b111101, 0b00000, 0b1111>;
+def Stdw: Store48BitsOp<"st.dw", 0b111101, 0b00000, 0b1111>;
 def SthVII : Store16BitsConstraintOp<"st.h", 0b111011, 0b0>;
 def SthXIP : TwoRegsPosStoreXIOp<"st.h", 0b111111, 0b0110111011, 0b00010>;
 def SthXIN : TwoRegsNegStoreXIOp<"st.h", 0b111111, 0b0110111011, 0b00100>;

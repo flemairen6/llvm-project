@@ -13,8 +13,6 @@
 #ifndef LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850MCTARGETDESC_H
 #define LLVM_LIB_TARGET_RH850_MCTARGETDESC_RH850MCTARGETDESC_H
 
-#include "llvm/MC/MCCodeEmitter.h"
-#include "llvm/MC/MCContext.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/Support/DataTypes.h"
 #include <cassert>
@@ -38,12 +36,24 @@
 #include <array>
 
 namespace llvm {
+class MCAsmBackend;
+class MCContext;
 class MCCodeEmitter;
 class MCInstrInfo;
-class MCContext;
+class MCObjectTargetWriter;
+class MCTargetOptions;
+class Target;
+
 
 MCCodeEmitter *createRH850MCCodeEmitter(const MCInstrInfo &MCII,
                                         MCContext &Ctx);
+
+MCAsmBackend *createRH850AsmBackend(const Target &T, const MCSubtargetInfo &STI,
+                                    const MCRegisterInfo &MRI,
+                                    const MCTargetOptions &Options);
+
+std::unique_ptr<MCObjectTargetWriter>
+createRH850ELFObjectWriter();
 namespace RH850 {
 inline unsigned getIDFromRegister(unsigned Reg) {
   assert(Reg & (1U << 31));
@@ -65,7 +75,7 @@ private:
 
 public:
   static constexpr bool isValidValue(int64_t Candidate) {
-    return Candidate < (1 << 12) && Candidate > 0;
+    return Candidate < (1 << 12) && Candidate >= 0;
   }
 
   RegList(uint32_t Flag = 0) : Flag{Flag} {}

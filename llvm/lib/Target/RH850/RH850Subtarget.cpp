@@ -10,7 +10,9 @@
 //
 //===----------------------------------------------------------------------===//
 
+#include "RH850.h"
 #include "RH850Subtarget.h"
+#include "RH850TargetMachine.h"
 #include "GISel/RH850CallLowering.h"
 #include "GISel/RH850LegalizerInfo.h"
 #include "GISel/RH850RegisterBankInfo.h"
@@ -29,7 +31,10 @@ const RH850TargetMachine &TM)
 TLInfo(TM, *this), RegisterInfo{}, FrameLowering{*this}, InstrInfo{} {
   CallLoweringInfo.reset(new RH850CallLowering(*getTargetLowering()));
   Legalizer.reset(new RH850LegalizerInfo(*this));
-  RegBankInfo.reset(new RH850RegisterBankInfo(*getRegisterInfo()));
+  auto *RBI = new RH850RegisterBankInfo(*getRegisterInfo());
+  RegBankInfo.reset(RBI);
+  InstrSelector.reset(RH850::createInstructionSelector(
+      *static_cast<const RH850TargetMachine *>(&TM), *this, *RBI));
 }
 
 const CallLowering *RH850Subtarget::getCallLowering() const {
@@ -38,4 +43,8 @@ const CallLowering *RH850Subtarget::getCallLowering() const {
 
 const RegisterBankInfo * RH850Subtarget::getRegBankInfo() const {
   return RegBankInfo.get();
+}
+
+InstructionSelector *RH850Subtarget::getInstructionSelector() const {
+  return InstrSelector.get();
 }
