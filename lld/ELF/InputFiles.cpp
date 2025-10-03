@@ -19,6 +19,7 @@
 #include "lld/Common/DWARF.h"
 #include "llvm/ADT/CachedHashString.h"
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/BinaryFormat/ELF.h"
 #include "llvm/LTO/LTO.h"
 #include "llvm/Object/Archive.h"
 #include "llvm/Object/IRObjectFile.h"
@@ -1780,6 +1781,8 @@ static uint16_t getBitcodeMachineKind(Ctx &ctx, StringRef path,
   case Triple::ppc64:
   case Triple::ppc64le:
     return EM_PPC64;
+  case Triple::rh850:
+    return EM_V850;
   case Triple::riscv32:
   case Triple::riscv64:
     return EM_RISCV;

@@ -1,0 +1,13 @@
+#include "llvm/BinaryFormat/ELF.h"
+#ifndef ELF_RELOC
+#error "ELF_RELOC must be defined"
+#endif
+
+ELF_RELOC(R_RH850_NONE,          0)  /* No reloc */
+ELF_RELOC(R_RH850_32,            1)  /* Absolute 32 bits  */
+ELF_RELOC(R_RH850_22,            2)  /* Absolute 22 bits  */
+ELF_RELOC(R_RH850_16,            3)  /* Absolute 16 bits  */
+ELF_RELOC(R_RH850_32_PCREL,      4)  /* Relative to PC 32 bits  */
+ELF_RELOC(R_RH850_23_PCREL,      5)  /* Relative to PC 23 bits  */
+ELF_RELOC(R_RH850_22_PCREL,      6)  /* Relative to PC 22 bits  */
+ELF_RELOC(R_RH850_16_PCREL,      7)  /* Relative to PC 16 bits  */
