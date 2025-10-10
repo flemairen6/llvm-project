@@ -19,7 +19,7 @@ class RH850GPRegister<bits<5> ID, list<string> alt = []> : Register<"r" #ID> {
 
 def SR : Register<"SR">;
 
-// Comments are verbatiom from Renesas doc
+// Comments are verbatim from Renesas doc
 
 // r0 Zero register Always retains 0
 def R0 : RH850GPRegister<0, ["zero"]> {
@@ -107,13 +107,13 @@ def E15 : ExtRegister<15, [R30, R31]>;
 def I32 : RegisterClass<"RH850", [i32], 32, (add
   R0, R3, R6, R7, R8, R9, R10, R11, R12, R13, R14, R15,
   R16, R17, R18, R19, R20, R21, R22, R23, R24, R25,
-  R26, R27, R28, R29)>;
+  R26, R27, R28, R29, R30, R31)>;
 
 // R0 can be used as source but not as destination
 def I32Dest : RegisterClass<"RH850", [i32], 32, (add
   R6, R7, R8, R9, R10, R11, R12, R13, R14, R15, R16,
   R17, R18, R19, R20, R21, R22, R23, R24, R25, R26,
-  R27, R28, R29)>;
+  R27, R28, R29, R30, R31)>;
 
 def I64 : RegisterClass<"RH850", [i64], 64, (add
   E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11,

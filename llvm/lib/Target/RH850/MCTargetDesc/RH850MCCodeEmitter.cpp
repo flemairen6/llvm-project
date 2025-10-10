@@ -14,6 +14,7 @@
 #include "llvm/ADT/bit.h"
 #include "llvm/MC/MCCodeEmitter.h"
 #include "llvm/MC/MCContext.h"
+#include "llvm/MC/MCExpr.h"
 #include "llvm/MC/MCFixup.h"
 #include "llvm/MC/MCInst.h"
 #include "llvm/MC/MCInstrInfo.h"
@@ -64,18 +65,33 @@ public:
     }
   }
 
-  unsigned getMachineOpValue(const MCInst &MI, const MCOperand &MO, SmallVectorImpl<MCFixup> &Fixups, const MCSubtargetInfo &STI) const {
+  unsigned getMachineOpValue(const MCInst &MI, const MCOperand &MO,
+                             SmallVectorImpl<MCFixup> &Fixups,
+                             const MCSubtargetInfo &STI) const {
     if (MO.isReg())
       return Ctx.getRegisterInfo()->getEncodingValue(MO.getReg());
     if (MO.isImm())
       return static_cast<unsigned>(MO.getImm());
+    if (MO.isExpr()) {
+      const MCExpr *Expr = MO.getExpr();
+
+      // Absolute address
+      int64_t Addr;
+      if (Expr->evaluateAsAbsolute(Addr)) {
+        return Addr;
+      }
+      //assert(Expr->getKind() == MCExpr::Target);
+      Fixups.push_back(MCFixup::create(0, Expr,
+                                       FK_Data_4));
+      return 0;
+    }
     llvm_unreachable("This part is yet to be implemented.");
   }
 };
 } // end anonymous namespace
 
 MCCodeEmitter *llvm::createRH850MCCodeEmitter(const MCInstrInfo &II,
-                                                 MCContext &Ctx) {
+                                              MCContext &Ctx) {
   return new RH850MCCodeEmitter(II, Ctx);
 }
 

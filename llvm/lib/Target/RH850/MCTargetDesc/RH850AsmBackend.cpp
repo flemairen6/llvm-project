@@ -9,6 +9,8 @@
 #include "RH850MCTargetDesc.h"
 #include "llvm/MC/MCAsmBackend.h"
 #include "llvm/MC/MCELFObjectWriter.h"
+#include "llvm/MC/MCFixup.h"
+#include "llvm/MC/MCFixupKindInfo.h"
 #include "llvm/MC/TargetRegistry.h"
 #include <memory>
 
@@ -28,7 +30,21 @@ public:
   void applyFixup(const MCAssembler &Asm, const MCFixup &Fixup,
                   const MCValue &Target, MutableArrayRef<char> Data,
                   uint64_t Value, bool IsResolved,
-                  const MCSubtargetInfo *STI) const override {};
+                  const MCSubtargetInfo *STI) const override {
+    if (!Value)
+      return;
+    MCFixupKind Kind = Fixup.getKind();
+    if (mc::isRelocation(Kind))
+      return;
+    MCFixupKindInfo Info = getFixupKindInfo(Kind);
+    Value <<= Info.TargetOffset;
+    unsigned Offset = Fixup.getOffset();
+    unsigned NumBytes = alignTo(Info.TargetSize + Info.TargetOffset, 8) / 8;
+    assert(Offset + NumBytes <= Data.size() && "Invalid fixup offset!");
+    // Emit the fixup
+    for (unsigned i = 0; i != NumBytes; ++i)
+      Data[Offset + i] |= static_cast<uint8_t>((Value >> (i * 8)) & 0xff);
+  };
 
   unsigned getMinimumNopSize() const override { return 2; }
 

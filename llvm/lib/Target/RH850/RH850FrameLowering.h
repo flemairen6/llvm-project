@@ -17,6 +17,7 @@
 #ifndef LLVM_LIB_TARGET_RH850_RH850FRAMELOWERING_H
 #define LLVM_LIB_TARGET_RH850_RH850FRAMELOWERING_H
 
+#include "llvm/CodeGen/MachineBasicBlock.h"
 #include "llvm/CodeGen/TargetFrameLowering.h"
 #include "llvm/Support/Alignment.h"
 
@@ -32,6 +33,9 @@ public:
                     MachineBasicBlock &MBB) const override;
   void emitEpilogue(MachineFunction &MF,
                     MachineBasicBlock &MBB) const override;
+  MachineBasicBlock::iterator
+  eliminateCallFramePseudoInstr(MachineFunction &MF, MachineBasicBlock &MBB,
+                                MachineBasicBlock::iterator MI) const override;
 
 protected:
   bool hasFPImpl(const MachineFunction &MF) const override;

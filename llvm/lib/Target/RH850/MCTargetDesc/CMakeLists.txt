@@ -3,6 +3,7 @@ add_llvm_component_library(LLVMRH850Desc
   RH850ELFObjectWriter.cpp
   RH850InstPrinter.cpp
   RH850MCCodeEmitter.cpp
+  RH850MCExpr.cpp
   RH850MCTargetDesc.cpp
 
   LINK_COMPONENTS

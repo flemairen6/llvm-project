@@ -17,16 +17,15 @@ def SDT_CallSeqStart : SDCallSeqStart<[SDTCisVT<0, i32>,
                                        SDTCisVT<1, i32>]>;
 def SDT_CallSeqEnd   : SDCallSeqEnd<[SDTCisVT<0, i32>,
                                      SDTCisVT<1, i32>]>;
-def RH850Call : SDNode<"RH850ISD::CALL",
-                        SDTypeProfile<0, -1, [SDTCisPtrTy<0>]>,
+def rh850_call : SDNode<"RH850ISD::CALL",
+                        SDTypeProfile<0, -1, [SDTCisVT<0, i32>]>,
                         [SDNPHasChain, SDNPOptInGlue, SDNPOutGlue,SDNPVariadic]>;
 
-let Defs = [R31], Uses = [R31] in {
+let Defs = [R3], Uses = [R3], hasSideEffects=1, isCodeGenOnly=1 in {
 def ADJCALLSTACKDOWN : RH850Instruction {
   let InOperandList = (ins i32imm:$amt1, i32imm:$amt2);
   let OutOperandList = (outs);
   let isPseudo = 1;
-  let isCodeGenOnly = 1;
   let Size = 4;
   let Pattern = [(SDNode<"ISD::CALLSEQ_START", SDT_CallSeqStart,
                            [SDNPHasChain, SDNPOutGlue]> timm:$amt1, timm:$amt2)];
@@ -35,21 +34,35 @@ def ADJCALLSTACKUP   : RH850Instruction {
   let InOperandList = (ins i32imm:$amt1, i32imm:$amt2);
   let OutOperandList = (outs);
   let isPseudo = 1;
-  let isCodeGenOnly = 1;
   let Size = 4;
   let Pattern = [(SDNode<"ISD::CALLSEQ_END", SDT_CallSeqEnd,
                            [SDNPHasChain, SDNPOptInGlue, SDNPOutGlue]> timm:$amt1, timm:$amt2)];
 }
-} // Defs = [R31], Uses = [R31]
+} // Defs = [R3], Uses = [R3]
 
-let isCall = 1, isPseudo = 1, Defs = [R31], Uses = [R3] in
-def CALL : RH850Instruction{
-  let InOperandList = (ins i32imm:$tgt);
-  let OutOperandList = (outs);
-  let AsmString = "call $tgt";
-  let Pattern = [(RH850Call tglobaladdr:$tgt)];
+
+def CallSymbol : AsmOperandClass {
+  let Name = "CallSymbol";
+  let RenderMethod = "addImmOperands";
+  let DiagnosticType = "InvalidCallSymbol";
+  let DiagnosticString = "operand must be a bare symbol name";
+  let ParserMethod = "parseCallSymbol";
 }
 
+// A bare symbol used in call/tail only.
+def call_symbol : Operand<i32> {
+  let ParserMatchClass = CallSymbol;
+}
+
+let isCall = 1, isPseudo = 1, Defs = [R31], Uses = [R3] in
+def CALL : RH850Instruction {
+  let InOperandList = (ins call_symbol:$tgt);
+  let OutOperandList = (outs);
+  let AsmString = "call $tgt";
+  let Namespace = "RH850";
+}
+
+def : Pat<(rh850_call tglobaladdr:$func), (CALL tglobaladdr:$func)>;
 
 let Defs = [SR] in {
   def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000>;
@@ -215,15 +228,15 @@ def Fetrap : RH850Instruction {
 
 def JarlV : RH850Instruction {
   bits<32> Inst;
-  bits<5> reg;
+  bits<5> dst;
   bits<22> disp;
-  let InOperandList = (ins Disp22Operand: $disp, I32: $reg);
+  let InOperandList = (ins Disp22Operand: $disp);
   let OutOperandList = (outs I32Dest: $dst);
-  let AsmString = "jarl $disp, $reg";
-  let Inst{31-27} = reg;
+  let AsmString = "jarl $disp, $dst";
+  let Inst{31-27} = dst;
   let Inst{26-22} = 0b11110;
   let Inst{21-0} = disp;
-  let Constraints = "$dst = $reg";
+  let isCall = 1;
 }
 
 def JarlXV : Jump48BitsInstr {

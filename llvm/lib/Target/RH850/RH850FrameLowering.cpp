@@ -67,3 +67,9 @@ void RH850FrameLowering::emitEpilogue(MachineFunction &MF,
         .setMIFlag(MachineInstr::FrameDestroy);
   }
 }
+
+MachineBasicBlock::iterator RH850FrameLowering::eliminateCallFramePseudoInstr(
+    MachineFunction &MF, MachineBasicBlock &MBB,
+    MachineBasicBlock::iterator MI) const {
+    return MBB.erase(MI);
+}

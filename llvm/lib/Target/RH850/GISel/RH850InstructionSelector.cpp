@@ -10,6 +10,7 @@
 /// RH850.
 //===----------------------------------------------------------------------===//
 
+#include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "RH850.h"
 #include "RH850InstrInfo.h"
 #include "RH850RegisterBankInfo.h"
@@ -19,6 +20,9 @@
 #include "llvm/CodeGen/GlobalISel/InstructionSelector.h"
 #include "llvm/CodeGen/GlobalISel/MachineIRBuilder.h"
 #include "llvm/CodeGen/MachineFunction.h"
+#include "llvm/CodeGen/MachineOperand.h"
+#include "llvm/CodeGen/Register.h"
+#include "llvm/MC/MCInst.h"
 #include "llvm/Support/Debug.h"
 
 #define DEBUG_TYPE "RH850-gisel"
@@ -37,6 +41,13 @@ public:
                            const RH850Subtarget &STI,
                            const RH850RegisterBankInfo &RBI);
 
+  void setupMF(MachineFunction &MF, GISelValueTracking *VT,
+               CodeGenCoverage *CoverageInfo, ProfileSummaryInfo *PSI,
+               BlockFrequencyInfo *BFI) override {
+    InstructionSelector::setupMF(MF, VT, CoverageInfo, PSI, BFI);
+    MRI = &MF.getRegInfo();
+  }
+
   bool select(MachineInstr &I) override;
   static const char *getName() { return DEBUG_TYPE; }
 
@@ -44,6 +55,7 @@ private:
   /// tblgen generated 'select' implementation that is used as the initial
   /// selector for the patterns that do not require complex C++.
   bool selectImpl(MachineInstr &I, CodeGenCoverage &CoverageInfo) const;
+  bool handleCall(MachineInstr &I) const;
 
   const RH850InstrInfo &TII;
   const RH850RegisterInfo &TRI;
@@ -77,12 +89,25 @@ RH850InstructionSelector::RH850InstructionSelector(
 {
 }
 
+bool RH850InstructionSelector::handleCall(MachineInstr &I) const {
+  MachineIRBuilder MB{I};
+  auto MIB = MB.buildInstr(RH850::JarlV);
+  MIB->addOperand(MachineOperand::CreateReg(llvm::Register{RH850::R31}, true));
+  MIB->addOperand(I.getOperand(0));
+  MIB->copyImplicitOps(*MF, I);
+  I.removeFromParent();
+  return true;
+}
+
 bool RH850InstructionSelector::select(MachineInstr &I) {
-  if (!isPreISelGenericOpcode(I.getOpcode()))
+  if (!isPreISelGenericOpcode(I.getOpcode()) && I.getOpcode() != RH850::CALL)
     return true;
-  if (selectImpl(I, *CoverageInfo))
-    return true;
-  return false;
+  switch (I.getOpcode()) {
+  default:
+    return selectImpl(I, *CoverageInfo);
+  case RH850::CALL:
+    return handleCall(I);
+  }
 }
 
 namespace llvm {

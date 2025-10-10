@@ -31,30 +31,43 @@ public:
                            std::unique_ptr<MCStreamer> Streamer)
       : AsmPrinter(TM, std::move(Streamer)) {}
   void emitInstruction(const MachineInstr *MI) override;
+  bool lowerOperand(const MachineOperand& MO, MCOperand& OutMCO);
+
 };
 
-bool lowerOperand(const MachineOperand& MO, MCOperand& OutMCO) {
+bool RH850AsmPrinter::lowerOperand(const MachineOperand& MO, MCOperand& OutMCO) {
   using MOType = MachineOperand::MachineOperandType;
   switch(MO.getType()) {
+      default:
+        llvm_unreachable("Unknown operand type");
      case MOType::MO_Register:
        if (MO.isImplicit())
          return false;
        OutMCO = MCOperand::createReg(MO.getReg());
        break;
+      case MOType::MO_FrameIndex:
+        OutMCO = MCOperand::createImm(MO.getIndex());
+        break;
       case MOType::MO_Immediate:
         OutMCO = MCOperand::createImm(MO.getImm());
         break;
-      default:
-        llvm_unreachable("Unknown operand type");
+      case MachineOperand::MO_RegisterMask:
+        // Regmasks are like implicit defs.
+        return false;
+      case MOType::MO_GlobalAddress:
+        auto* MSym = getSymbolPreferLocal(*MO.getGlobal());
+        const MCExpr *ME = MCSymbolRefExpr::create(MSym, OutContext);
+        OutMCO = MCOperand::createExpr(ME);
+        break;
   }
   return true;
 }
 
-bool lowerRH850MachineInstrToMCInst(const MachineInstr *MI, MCInst &OutMCI) {
+bool lowerRH850MachineInstrToMCInst(const MachineInstr *MI, MCInst &OutMCI, RH850AsmPrinter &Printer) {
   OutMCI.setOpcode(MI->getOpcode());
   for (const MachineOperand & MO : MI->operands()) {
     MCOperand MCOp;
-    if (lowerOperand(MO, MCOp)) {
+    if (Printer.lowerOperand(MO, MCOp)) {
       OutMCI.addOperand(MCOp);
     }
   }
@@ -65,7 +78,7 @@ bool lowerRH850MachineInstrToMCInst(const MachineInstr *MI, MCInst &OutMCI) {
 
 void RH850AsmPrinter::emitInstruction(const MachineInstr *MI) {
   MCInst Tmp;
-  lowerRH850MachineInstrToMCInst(MI, Tmp);
+  lowerRH850MachineInstrToMCInst(MI, Tmp, *this);
   OutStreamer->emitInstruction(Tmp, getSubtargetInfo());
 }
 

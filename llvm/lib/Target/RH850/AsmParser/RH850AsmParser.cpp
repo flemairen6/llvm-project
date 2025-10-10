@@ -7,6 +7,7 @@
 //===----------------------------------------------------------------------===//
 
 #include "MCTargetDesc/RH850InstPrinter.h"
+#include "MCTargetDesc/RH850MCExpr.h"
 #include "MCTargetDesc/RH850MCTargetDesc.h"
 #include "TargetInfo/RH850TargetInfo.h"
 
@@ -16,6 +17,7 @@
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Value.h"
 #include "llvm/MC/MCAsmMacro.h"
+#include "llvm/MC/MCExpr.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCParser/AsmLexer.h"
 #include "llvm/MC/MCParser/MCAsmParser.h"
@@ -41,42 +43,41 @@
 
 using namespace llvm;
 
-using llvm::RH850::RegList;
 using llvm::RH850::PosWidthOp;
+using llvm::RH850::RegList;
 
 #define DEBUG_TYPE "rh850-asm-parser"
 
 namespace {
 enum struct SignSema : uint8_t { Unsigned = 0, Signed = 1 };
-enum struct RegSign : uint8_t { None = 0, Minus = 1, Plus = 2};
+enum struct RegSign : uint8_t { None = 0, Minus = 1, Plus = 2 };
 
 struct ImmTypeBase {
   uint8_t const BitWidth;
   SignSema const Signedness;
 
 protected:
-  constexpr ImmTypeBase(uint8_t BW, SignSema S)
-      : BitWidth{BW}, Signedness{S} {
+  constexpr ImmTypeBase(uint8_t BW, SignSema S) : BitWidth{BW}, Signedness{S} {
     assert(BW <= 32);
   }
 };
 
 using ImmValidationResult = std::optional<std::string>;
 
-template<typename... Checkers>
-struct CheckerList{};
+template <typename... Checkers> struct CheckerList {};
 
-template <typename... Checkers>
-struct LiteralTypeBase : public ImmTypeBase {
+template <typename... Checkers> struct LiteralTypeBase : public ImmTypeBase {
 protected:
   using ImmTypeBase::ImmTypeBase;
   using checkers_t = CheckerList<Checkers...>;
+
 public:
   bool IsValidValue(int64_t ToCheck) const {
     return !(DiagnosticFor(ToCheck).has_value());
   }
   ImmValidationResult DiagnosticFor(int64_t ToCheck) const {
-    for (ImmValidationResult Diag : {Checkers{}.GetDiagnosticFor(ToCheck, *this)...}) {
+    for (ImmValidationResult Diag :
+         {Checkers{}.GetDiagnosticFor(ToCheck, *this)...}) {
       if (Diag.has_value())
         return Diag;
     }
@@ -120,10 +121,10 @@ struct NonZeroChecker {
   }
 };
 
-struct ImmediateType : public LiteralTypeBase<NoNegOnUnsignChecker, FitOnWidthChecker> {
+struct ImmediateType
+    : public LiteralTypeBase<NoNegOnUnsignChecker, FitOnWidthChecker> {
 private:
-  constexpr ImmediateType(uint8_t BW, SignSema S)
-      : LiteralTypeBase{BW, S}{};
+  constexpr ImmediateType(uint8_t BW, SignSema S) : LiteralTypeBase{BW, S} {};
 
 public:
   template <uint8_t BW, SignSema S>
@@ -144,8 +145,12 @@ public:
   }
 };
 
+struct CallSymbol{
+  MCExpr const *Val;
+};
+
 struct ExceptionVecType : LiteralTypeBase<FitOnWidthChecker, NonZeroChecker> {
-  constexpr ExceptionVecType() : LiteralTypeBase{4, SignSema::Unsigned}{}
+  constexpr ExceptionVecType() : LiteralTypeBase{4, SignSema::Unsigned} {}
 };
 
 bool operator==(ImmTypeBase const &lhs, ImmTypeBase const &rhs) {
@@ -183,7 +188,7 @@ private:
   using ExceptionVec = TypedNumeric<ExceptionVecType>;
 
   using content_t = std::variant<RegisterInfo, Token, Mem, Immediate, Disp,
-                                 RegList, PosWidthOp, ExceptionVec>;
+                                 RegList, PosWidthOp, ExceptionVec, CallSymbol>;
 
   content_t OpPayload;
 
@@ -249,12 +254,14 @@ public:
 
   bool isBracketedRegPos() const {
     return isBracketedReg() &&
-          get<RegisterInfo>(OpPayload).Sign == RegSign::Plus;
+           get<RegisterInfo>(OpPayload).Sign == RegSign::Plus;
   }
+
+  bool isCallSymbol() const { return isStoredType<CallSymbol>(); }
 
   bool isBracketedRegNeg() const {
     return isBracketedReg() &&
-          get<RegisterInfo>(OpPayload).Sign == RegSign::Minus;
+           get<RegisterInfo>(OpPayload).Sign == RegSign::Minus;
   }
 
   bool isRegList() const { return isStoredType<RegList>(); }
@@ -275,9 +282,9 @@ public:
     return isDisp() && get<Disp>(OpPayload).Type == Type;
   }
 
-  template<size_t width, SignSema sema>
-  bool isImm() const {
-    constexpr ImmediateType TargetType = ImmediateType::ConstexprFactory<width, sema>();
+  template <size_t width, SignSema sema> bool isImm() const {
+    constexpr ImmediateType TargetType =
+        ImmediateType::ConstexprFactory<width, sema>();
     return isImmOfKind(TargetType);
   }
 
@@ -286,9 +293,7 @@ public:
     return isDispOfKind(TargetType);
   }
 
-  bool isNonZeroVec4AsmOp() const {
-    return isStoredType<ExceptionVec>();
-  }
+  bool isNonZeroVec4AsmOp() const { return isStoredType<ExceptionVec>(); }
 
   SMLoc getEndLoc() const override { return EndLoc; }
 
@@ -332,8 +337,8 @@ public:
     return std::make_unique<RH850Operand>(Immediate{V, Type}, S, E);
   }
 
-  static std::unique_ptr<RH850Operand> createNonZeroVec(int64_t V, ExceptionVecType Type,
-                                                 SMLoc S, SMLoc E) {
+  static std::unique_ptr<RH850Operand>
+  createNonZeroVec(int64_t V, ExceptionVecType Type, SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(ExceptionVec{V, Type}, S, E);
   }
 
@@ -357,14 +362,19 @@ public:
     return std::make_unique<RH850Operand>(RegisterInfo{Reg, false}, S, E);
   }
 
-  static std::unique_ptr<RH850Operand> createBracketedReg(MCRegister Reg, RegSign Rs,
-                                                          SMLoc S, SMLoc E) {
+  static std::unique_ptr<RH850Operand>
+  createBracketedReg(MCRegister Reg, RegSign Rs, SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(RegisterInfo{Reg, true, Rs}, S, E);
   }
 
   static std::unique_ptr<RH850Operand> createPosOp(int64_t Pos, int64_t Width,
-                                                          SMLoc S, SMLoc E) {
+                                                   SMLoc S, SMLoc E) {
     return std::make_unique<RH850Operand>(PosWidthOp{Pos, Width}, S, E);
+  }
+
+  static std::unique_ptr<RH850Operand> createGlobalAddr(const MCExpr *Val, SMLoc S,
+                                                 SMLoc E) {
+    return std::make_unique<RH850Operand>(CallSymbol{Val}, S, E);
   }
 };
 
@@ -404,7 +414,8 @@ private:
       return ParseStatus::Failure;
     }
     Lexer.Lex();
-    Operands.push_back(OperandBuilder(ParsedValue, T, StartTok.getLoc(), IntTok.getEndLoc()));
+    Operands.push_back(
+        OperandBuilder(ParsedValue, T, StartTok.getLoc(), IntTok.getEndLoc()));
     return ParseStatus::Success;
   }
 
@@ -418,6 +429,8 @@ private:
     return false;
   }
 
+  ParseStatus parseCallSymbol(OperandVector &Operands);
+
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
                                SMLoc &EndLoc) override;
 
@@ -430,7 +443,8 @@ private:
 
   inline ParseStatus tryParseNonZeroVec(OperandVector &Operands);
 
-  template <RegSign rs = RegSign::None , AsmToken::TokenKind tk = AsmToken::TokenKind::Eof>
+  template <RegSign rs = RegSign::None,
+            AsmToken::TokenKind tk = AsmToken::TokenKind::Eof>
   ParseStatus tryParseBracketedReg(OperandVector &Operands);
 
   template <uint8_t> inline ParseStatus tryParseDisp(OperandVector &Operands);
@@ -463,6 +477,13 @@ public:
       : MCTargetAsmParser(Options, STI, MII) {
     MCAsmParserExtension::Initialize(Parser);
   }
+
+  enum RH850MatchResultTy : unsigned {
+    Match_Dummy = FIRST_TARGET_MATCH_RESULT_TY,
+#define GET_OPERAND_DIAGNOSTIC_TYPES
+#include "RH850GenAsmMatcher.inc"
+#undef GET_OPERAND_DIAGNOSTIC_TYPES
+  };
 };
 } // end anonymous namespace
 
@@ -475,6 +496,30 @@ public:
 bool RH850AsmParser::validateInstruction(MCInst &Inst,
                                          OperandVector &Operands) {
   return false;
+}
+
+ParseStatus RH850AsmParser::parseCallSymbol(OperandVector &Operands) {
+  SMLoc S = getLoc();
+  const MCExpr *Res;
+
+  if (getLexer().getKind() != AsmToken::Identifier)
+    return ParseStatus::NoMatch;
+  std::string Identifier(getTok().getIdentifier());
+
+  if (!getLexer().peekTok().is(AsmToken::EndOfStatement)) {
+    // Avoid parsing the register in `call rd, foo` as a call symbol.
+    return ParseStatus::NoMatch;
+  } else {
+    Lex();
+  }
+
+  SMLoc E = SMLoc::getFromPointer(S.getPointer() + Identifier.size());
+
+  MCSymbol *Sym = getContext().getOrCreateSymbol(Identifier);
+  Res = MCSymbolRefExpr::create(Sym, getContext());
+  Res = RH850MCExpr::create(Res, RH850MCExpr::Specifier::VK_CALL, getContext());
+  Operands.push_back(RH850Operand::createGlobalAddr(Res, S, E));
+  return ParseStatus::Success;
 }
 
 /// Looks at a token type and creates the relevant operand from this
@@ -537,7 +582,8 @@ ParseStatus RH850AsmParser::tryParseImmXBits32(OperandVector &Operands) {
 }
 
 ParseStatus RH850AsmParser::tryParseNonZeroVec(OperandVector &Operands) {
-  return parseInt<ExceptionVecType, RH850Operand::createNonZeroVec>(NonZeroVec4Type, Operands);
+  return parseInt<ExceptionVecType, RH850Operand::createNonZeroVec>(
+      NonZeroVec4Type, Operands);
 }
 
 ParseStatus RH850AsmParser::tryParsePosWidth(OperandVector &Operands) {
@@ -679,7 +725,8 @@ ParseStatus RH850AsmParser::tryParseBracketedReg(OperandVector &Operands) {
   }
   SMLoc EndLoc = Lexer.getTok().getEndLoc();
   Lexer.Lex();
-  Operands.push_back(RH850Operand::createBracketedReg(Reg, rs, StartLoc, EndLoc));
+  Operands.push_back(
+      RH850Operand::createBracketedReg(Reg, rs, StartLoc, EndLoc));
   return ParseStatus::Success;
 }
 

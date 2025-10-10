@@ -24,7 +24,7 @@
 #define DEBUG_TYPE "RH850-instr-info"
 using namespace llvm;
 
-RH850InstrInfo::RH850InstrInfo() : RH850GenInstrInfo() {}
+RH850InstrInfo::RH850InstrInfo() : RH850GenInstrInfo(RH850::ADJCALLSTACKDOWN,RH850::ADJCALLSTACKUP) {}
 
 namespace {
 unsigned getLoadStoreOpcode(unsigned SpillSize, bool IsLoad) {
