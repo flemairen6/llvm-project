@@ -45,7 +45,6 @@ public:
                CodeGenCoverage *CoverageInfo, ProfileSummaryInfo *PSI,
                BlockFrequencyInfo *BFI) override {
     InstructionSelector::setupMF(MF, VT, CoverageInfo, PSI, BFI);
-    MRI = &MF.getRegInfo();
   }
 
   bool select(MachineInstr &I) override;
