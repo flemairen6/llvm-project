@@ -65,9 +65,13 @@ def CALL : RH850Instruction {
 def : Pat<(rh850_call tglobaladdr:$func), (CALL tglobaladdr:$func)>;
 
 let Defs = [SR] in {
-  def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000>;
-  def And : BinaryRegRegOp<"and", 0b001010>;
-  def AndI : BinaryRegRegUnsignedImmOp<"andi", 0b110110>;
+
+  def AddI : BinaryRegRegSignedImmOp<"addi", 0b110000,
+          [(set I32Dest:$reg1, (add I32:$reg0, Imm16SOperand:$imm))]>;
+  def And : BinaryRegRegOp<"and", 0b001010,
+          [(set I32Dest:$dst, (and I32:$reg0, I32:$reg1))]>;
+  def AndI : BinaryRegRegUnsignedImmOp<"andi", 0b110110,
+          [(set I32Dest:$reg1, (and I32:$reg0, Imm16UOperand:$imm))]>;
 
   def Bins : ExtRegInstr {
     let opCode = 0b111111;
@@ -155,7 +159,8 @@ defm Add : BinaryRegRegOrImmOp<"add",
                                0b001110,
                                0b010010,
                                [SR],
-                               [(set I32Dest:$dst, (add I32:$reg0, I32:$reg1))]>;
+                               [(set I32Dest:$dst, (add I32:$reg0, I32:$reg1))],
+                               [(set I32Dest:$dst, (add I32:$reg, Imm5SOperand:$imm))]>;
 defm AdF : BinaryCondReqReqToReq<"adf", 0b111111, 0b011101, AllCondsButSaturate>;
 def BT : RH850Instruction {
   bits<16> Inst;

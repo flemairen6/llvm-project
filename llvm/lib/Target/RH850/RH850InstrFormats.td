@@ -366,12 +366,13 @@ defvar AllConds = !listconcat(AllCondsButSaturate, [CondSA]);
 // Format I
 //-------------------------------------------------------------------//
 
-class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits> : RegRegInstr {
+class BinaryRegRegOp<string mnemonic, bits<6> opCodeBits, list<dag> OpPat = []> : RegRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$reg0, I32:$reg1);
   let AsmString = mnemonic # " $reg0, $reg1";
   let opCode = opCodeBits;
   let Constraints = "$dst = $reg1";
+  let Pattern = OpPat;
 }
 
 class UnaryRegOp<string mnemonic, bits<6> opCodeBits,
@@ -392,12 +393,13 @@ class UnaryRWOp<string mnemonic, bits<6> opCodeBits> :
 // Format II
 //-------------------------------------------------------------------//
 
-class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits> : ImmRegInstr {
+class BinaryRegImmOp<string mnemonic, bits<6> opCodeBits, list<dag> OpPat = []> : ImmRegInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins Imm5SOperand:$imm, I32:$reg);
   let AsmString = mnemonic # " $imm, $reg";
   let opCode = opCodeBits;
   let Constraints = "$dst = $reg";
+  let Pattern = OpPat;
 }
 
 //-------------------------------------------------------------------//
@@ -455,18 +457,20 @@ class ShortLoadStoreSubOpCodeOp<string mnemonic, bits<4> opCodeBits, bit subOpCo
 // Format VI
 //-------------------------------------------------------------------//
 
-class BinaryRegRegSignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
+class BinaryRegRegSignedImmOp<string mnemonic, bits<6> opCodeBits, list<dag> OpPat = []> : ThreeOpInstr {
   let OutOperandList = (outs I32Dest: $reg1);
   let InOperandList = (ins Imm16SOperand:$imm, I32: $reg0);
   let AsmString = mnemonic # " $imm, $reg0, $reg1";
   let opCode = opCodeBits;
+  let Pattern = OpPat;
 }
 
-class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits> : ThreeOpInstr {
+class BinaryRegRegUnsignedImmOp<string mnemonic, bits<6> opCodeBits, list<dag> OpPat = []> : ThreeOpInstr {
   let OutOperandList = (outs I32Dest: $reg1);
   let InOperandList = (ins Imm16UOperand:$imm, I32: $reg0);
   let AsmString = mnemonic # " $imm, $reg0, $reg1";
   let opCode = opCodeBits;
+  let Pattern = OpPat;
 }
 
 class ExtendedCondBranchInstr<ConditionCase cond> : RH850Instruction {
@@ -636,13 +640,14 @@ class TwoRegsPosStoreXIOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCod
     let Constraints = "$dst0 = $reg0";
 }
 
-class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits> : ThreeRegInstr{
+class ThreeReg2DstOp<string mnemonic, bits<6> opCodeBits, bits<10> subOpCodeBits, list<dag> OpPat = []> : ThreeRegInstr{
     let OutOperandList = (outs I32Dest:$dst0, I32Dest:$reg2);
     let InOperandList = (ins I32:$reg0, I32:$reg1);
     let AsmString = mnemonic # " $reg1, $reg0, $reg2";
     let opCode = opCodeBits;
     let subOpCode = subOpCodeBits;
     let Constraints = "$dst0 = $reg0";
+    let Pattern = OpPat;
   }
 
 class ThreeRegOp<string mnemonic, bits<10> subOpCodeBits> : ThreeRegInstr {
@@ -708,7 +713,7 @@ class RegRegExtInst <string mnemonic,
 // Format XII
 //-------------------------------------------------------------------//
 
-class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits> : ExtSubOpcodeInstr {
+class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0Bits, bits<10> subOpCode1Bits, list<dag> OpPat = []> : ExtSubOpcodeInstr {
   let OutOperandList = (outs I32Dest: $dst);
   let InOperandList = (ins I32:$src0, I32:$src1);
   let AsmString = mnemonic # " $src0, $src1";
@@ -720,6 +725,7 @@ class BinaryRegSubSubOp<string mnemonic, bits<6> opCodeBits, bits<5> subOpCode0B
   let subOpCode0 = subOpCode0Bits;
   let subOpCode1 = subOpCode1Bits;
   let Constraints = "$dst = $src1";
+  let Pattern = OpPat;
 }
 
 class CondXIISubInstr<string mnemonic, bits<6> subOpCodeFixBits, ConditionCase condition> : ExtSubOpcodeInstr{
@@ -840,11 +846,11 @@ multiclass BinaryRegRegOrImmOp<string mnemonic,
                                bits<6> fromRegOpCode,
                                bits<6> fromImmOpCode,
                                list<Register> Defs = [],
-                               list<dag> RegRegPattern = []> {
+                               list<dag> RegRegPattern = [],
+                               list<dag> RegImmPattern = []> {
   let Defs = Defs in {
-    let Pattern = RegRegPattern in
-      def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode>;
-    def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode>;
+      def RegReg : BinaryRegRegOp<mnemonic, fromRegOpCode, RegRegPattern>;
+      def RegImm : BinaryRegImmOp<mnemonic, fromImmOpCode, RegImmPattern>;
   }
 }
 
