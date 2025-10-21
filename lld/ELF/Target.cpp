@@ -30,6 +30,7 @@
 #include "SymbolTable.h"
 #include "Symbols.h"
 #include "lld/Common/ErrorHandler.h"
+#include "llvm/BinaryFormat/ELF.h"
 #include "llvm/Object/ELF.h"
 
 using namespace llvm;
@@ -81,6 +82,8 @@ void elf::setTarget(Ctx &ctx) {
     return setSPARCV9TargetInfo(ctx);
   case EM_S390:
     return setSystemZTargetInfo(ctx);
+  case EM_V850:
+    return setRH850TargetInfo(ctx);
   case EM_X86_64:
     return setX86_64TargetInfo(ctx);
   default:

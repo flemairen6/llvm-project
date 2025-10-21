@@ -31,6 +31,7 @@ add_lld_library(lldELF
   Arch/MSP430.cpp
   Arch/PPC.cpp
   Arch/PPC64.cpp
+  Arch/RH850.cpp
   Arch/RISCV.cpp
   Arch/SPARCV9.cpp
   Arch/SystemZ.cpp

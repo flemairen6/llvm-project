@@ -61,6 +61,7 @@ StringRef Triple::getArchTypeName(ArchType Kind) {
   case r600:           return "r600";
   case renderscript32: return "renderscript32";
   case renderscript64: return "renderscript64";
+  case rh850:          return "rh850";
   case riscv32:        return "riscv32";
   case riscv64:        return "riscv64";
   case riscv32be:
@@ -504,6 +505,7 @@ Triple::ArchType Triple::getArchTypeForLLVMName(StringRef Name) {
       .Case("wasm64", wasm64)
       .Case("renderscript32", renderscript32)
       .Case("renderscript64", renderscript64)
+      .Case("rh850", rh850)
       .Case("ve", ve)
       .Case("csky", csky)
       .Case("loongarch32", loongarch32)
@@ -649,6 +651,7 @@ static Triple::ArchType parseArch(StringRef ArchName) {
           .Case("lanai", Triple::lanai)
           .Case("renderscript32", Triple::renderscript32)
           .Case("renderscript64", Triple::renderscript64)
+          .Case("rh850", Triple::rh850)
           .Case("shave", Triple::shave)
           .Case("ve", Triple::ve)
           .Case("wasm32", Triple::wasm32)
@@ -995,6 +998,7 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
   case Triple::r600:
   case Triple::renderscript32:
   case Triple::renderscript64:
+  case Triple::rh850:
   case Triple::riscv32:
   case Triple::riscv64:
   case Triple::riscv32be:
@@ -1722,6 +1726,7 @@ unsigned Triple::getArchPointerBitWidth(llvm::Triple::ArchType Arch) {
   case llvm::Triple::ppcle:
   case llvm::Triple::r600:
   case llvm::Triple::renderscript32:
+  case llvm::Triple::rh850:
   case llvm::Triple::riscv32:
   case llvm::Triple::riscv32be:
   case llvm::Triple::shave:
@@ -1832,6 +1837,7 @@ Triple Triple::get32BitArchVariant() const {
   case Triple::ppcle:
   case Triple::r600:
   case Triple::renderscript32:
+  case Triple::rh850:
   case Triple::riscv32:
   case Triple::riscv32be:
   case Triple::shave:
@@ -1895,6 +1901,7 @@ Triple Triple::get64BitArchVariant() const {
   case Triple::m68k:
   case Triple::msp430:
   case Triple::r600:
+  case Triple::rh850:
   case Triple::shave:
   case Triple::sparcel:
   case Triple::tce:
@@ -2105,6 +2112,7 @@ bool Triple::isLittleEndian() const {
   case Triple::r600:
   case Triple::renderscript32:
   case Triple::renderscript64:
+  case Triple::rh850:
   case Triple::riscv32:
   case Triple::riscv64:
   case Triple::shave:

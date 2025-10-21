@@ -1,0 +1,57 @@
+//===-- RH850RegisterInfo.cpp - RH850 Register Information -----*- C++ -*-===//
+//
+// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+// See https://llvm.org/LICENSE.txt for license information.
+// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+//
+//===----------------------------------------------------------------------===//
+//
+// RH850 implementation of TargetRegisterInfo.
+//
+//===----------------------------------------------------------------------===//
+
+#include "RH850RegisterInfo.h"
+#include "RH850.h"
+#include "RH850Subtarget.h"
+
+#include "llvm/ADT/BitVector.h"
+#include "llvm/CodeGen/MachineFunction.h"
+#include "llvm/CodeGen/Register.h"
+#include "llvm/MC/MCRegister.h"
+
+#define GET_REGINFO_TARGET_DESC
+#include "RH850GenRegisterInfo.inc"
+
+#include <array>
+
+using namespace llvm;
+
+RH850RegisterInfo::RH850RegisterInfo() : RH850GenRegisterInfo(RH850::R3) {}
+
+const MCPhysReg *
+RH850RegisterInfo::getCalleeSavedRegs(const MachineFunction *MF) const {
+  return CSR_STD_SaveList;
+}
+
+const uint32_t *
+RH850RegisterInfo::getCallPreservedMask(const MachineFunction &MF,
+                                        CallingConv::ID CC) const {
+  return CSR_STD_RegMask;
+}
+
+BitVector RH850RegisterInfo::getReservedRegs(const MachineFunction &MF) const {
+  constexpr uint32_t ReservedMask{RH850::R0 | RH850::R3 | RH850::R30};
+  BitVector Result{getNumRegs()};
+  Result.setBitsInMask(&ReservedMask, 1);
+  return Result;
+}
+
+Register RH850RegisterInfo::getFrameRegister(const MachineFunction &MF) const {
+  return Register{};
+}
+
+bool RH850RegisterInfo::eliminateFrameIndex(llvm::MachineBasicBlock::iterator,
+                                            int, unsigned int,
+                                            llvm::RegScavenger *) const {
+  return false;
+}

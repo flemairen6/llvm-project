@@ -110,7 +110,8 @@ public:
     renderscript32, // 32-bit RenderScript
     renderscript64, // 64-bit RenderScript
     ve,             // NEC SX-Aurora Vector Engine
-    LastArchType = ve
+    rh850,          // Renesas RH850
+    LastArchType = rh850
   };
   enum SubArchType {
     NoSubArch,
@@ -1170,6 +1171,9 @@ public:
            Env == llvm::Triple::MuslEABIHF ||
            Env == llvm::Triple::EABIHF;
   }
+
+  /// Tests whether the target is RH850.
+  bool isRH850() const { return getArch() == Triple::rh850; }
 
   /// Tests whether the target supports comdat
   bool supportsCOMDAT() const {
