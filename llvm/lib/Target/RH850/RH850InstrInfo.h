@@ -21,11 +21,13 @@
 
 namespace llvm {
 
+class RH850Subtarget;
+
 class RH850InstrInfo : public RH850GenInstrInfo {
   const RH850RegisterInfo RI;
 
 public:
-  RH850InstrInfo();
+  RH850InstrInfo(const RH850Subtarget &STI);
   const RH850RegisterInfo &getRegisterInfo() const { return RI; }
 
   void storeRegToStackSlot(

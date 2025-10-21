@@ -28,7 +28,7 @@ using namespace llvm;
 RH850Subtarget::RH850Subtarget(const Triple &TT, StringRef CPU, StringRef FS,
 const RH850TargetMachine &TM)
 : RH850GenSubtargetInfo(TT, CPU, /*TuneCPU=*/"", FS),
-TLInfo(TM, *this), RegisterInfo{}, FrameLowering{*this}, InstrInfo{} {
+TLInfo(TM, *this), RegisterInfo{}, FrameLowering{*this}, InstrInfo{*this} {
   CallLoweringInfo.reset(new RH850CallLowering(*getTargetLowering()));
   Legalizer.reset(new RH850LegalizerInfo(*this));
   auto *RBI = new RH850RegisterBankInfo(*getRegisterInfo());

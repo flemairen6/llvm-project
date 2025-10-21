@@ -41,7 +41,7 @@ struct RH850IncomingValueAssigner : public CallLowering::IncomingValueAssigner {
                  CCValAssign::LocInfo LocInfo,
                  const CallLowering::ArgInfo &Info, ISD::ArgFlagsTy Flags,
                  CCState &State) override {
-    bool Res = AssignFn(ValNo, ValVT, LocVT, LocInfo, Flags, State);
+    bool Res = AssignFn(ValNo, ValVT, LocVT, LocInfo, Flags, Info.Ty, State);
     StackSize = State.getStackSize();
     return Res;
   }
@@ -114,7 +114,7 @@ struct RH850OutgoingValueAssigner : public CallLowering::OutgoingValueAssigner {
     if (State.isVarArg() || Flags.isByVal())
       return false;
 
-    bool Res = AssignFn(ValNo, ValVT, LocVT, LocInfo, Flags, State);
+    bool Res = AssignFn(ValNo, ValVT, LocVT, LocInfo, Flags, Info.Ty, State);
     StackSize = State.getStackSize();
     return Res;
   }

@@ -31,7 +31,7 @@
 namespace llvm {
 class StringRef;
 class RH850TargetMachine;
-
+class RH850InstrInfo;
 class RH850Subtarget : public RH850GenSubtargetInfo {
 private:
   RH850TargetLowering TLInfo;

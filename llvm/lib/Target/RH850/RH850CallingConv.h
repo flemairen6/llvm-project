@@ -35,10 +35,10 @@ struct RH850CCState : public CCState {
 
 bool CC_RH850_Common(unsigned ValNo, MVT ValVT, MVT LocVT,
                      CCValAssign::LocInfo LocInfo, ISD::ArgFlagsTy ArgFlags,
-                     CCState &State);
+                     llvm::Type* Ty, CCState &State);
 bool RetCC_RH850_Common(unsigned ValNo, MVT ValVT, MVT LocVT,
                         CCValAssign::LocInfo LocInfo, ISD::ArgFlagsTy ArgFlags,
-                        CCState &State);
+                        llvm::Type* Ty, CCState &State);
 } // namespace llvm
 
 #endif // LLVM_LIB_TARGET_M68K_M68KCALLINGCONV_H

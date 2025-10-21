@@ -12,6 +12,7 @@
 
 #include "RH850InstrInfo.h"
 #include "MCTargetDesc/RH850MCTargetDesc.h"
+#include "RH850Subtarget.h"
 #include "llvm/CodeGen/MachineFrameInfo.h"
 #include "llvm/Support/Debug.h"
 #include "llvm/Support/ErrorHandling.h"
@@ -24,7 +25,7 @@
 #define DEBUG_TYPE "RH850-instr-info"
 using namespace llvm;
 
-RH850InstrInfo::RH850InstrInfo() : RH850GenInstrInfo(RH850::ADJCALLSTACKDOWN,RH850::ADJCALLSTACKUP) {}
+RH850InstrInfo::RH850InstrInfo(const RH850Subtarget &STI) : RH850GenInstrInfo(STI, RH850::ADJCALLSTACKDOWN,RH850::ADJCALLSTACKUP) {}
 
 namespace {
 unsigned getLoadStoreOpcode(unsigned SpillSize, bool IsLoad) {

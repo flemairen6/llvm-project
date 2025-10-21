@@ -12,7 +12,6 @@
 #include "llvm/MC/MCELFObjectWriter.h"
 #include "llvm/MC/MCExpr.h"
 #include "llvm/MC/MCFixup.h"
-#include "llvm/MC/MCFixupKindInfo.h"
 #include "llvm/MC/MCSection.h"
 #include "llvm/MC/MCValue.h"
 #include "llvm/Support/ErrorHandling.h"
@@ -28,9 +27,8 @@ public:
   RH850ELFObjectWriter()
       : MCELFObjectTargetWriter(false, ELF::ELFOSABI_NONE, ELF::EM_V850, false) {}
 
-  unsigned getRelocType(MCContext &Ctx, const MCValue &Target,
-                        const MCFixup &Fixup, bool IsPCRel) const override {
-    switch (Fixup.getTargetKind()) {
+  unsigned getRelocType(const MCFixup &Fixup, const MCValue &Target, bool IsPCRel) const override {
+    switch (Fixup.getKind()) {
       default:
         llvm_unreachable("Unhandled fixup type");
       case FK_Data_1:

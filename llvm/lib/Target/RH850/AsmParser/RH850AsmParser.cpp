@@ -299,7 +299,7 @@ public:
 
   SMLoc getStartLoc() const override { return StartLoc; }
 
-  void print(llvm::raw_ostream &OS) const override {
+  void print(raw_ostream &OS, const MCAsmInfo &) const override {
     std::visit([&OS](auto const &Payload) { printPayload(Payload, OS); },
                OpPayload);
   }
@@ -384,7 +384,7 @@ private:
             std::unique_ptr<RH850Operand> OperandBuilder(
                 int64_t, VerificationType, SMLoc, SMLoc)>
   ParseStatus parseInt(VerificationType T, OperandVector &Operands) {
-    MCAsmLexer &Lexer = getLexer();
+    AsmLexer &Lexer = getLexer();
     auto StartTok = Lexer.getTok();
     bool isNegValue = StartTok.is(AsmToken::TokenKind::Minus);
     if (isNegValue) {
@@ -587,7 +587,7 @@ ParseStatus RH850AsmParser::tryParseNonZeroVec(OperandVector &Operands) {
 }
 
 ParseStatus RH850AsmParser::tryParsePosWidth(OperandVector &Operands) {
-  MCAsmLexer &Lexer = getLexer();
+  AsmLexer &Lexer = getLexer();
   if (Lexer.isNot(AsmToken::TokenKind::Integer))
     return ParseStatus::NoMatch;
   llvm::SmallVector<AsmToken> Lexed{};
@@ -623,7 +623,7 @@ ParseStatus RH850AsmParser::tryParsePosWidth(OperandVector &Operands) {
 }
 
 ParseStatus RH850AsmParser::tryParseRegList(OperandVector &Operands) {
-  MCAsmLexer &Lexer = getLexer();
+  AsmLexer &Lexer = getLexer();
   auto startLoc = Lexer.getLoc();
   SMLoc endLoc = Lexer.getTok().getEndLoc();
   RegList Res{};
@@ -684,7 +684,7 @@ ParseStatus RH850AsmParser::tryParseRegList(OperandVector &Operands) {
 template <RegSign rs, AsmToken::TokenKind tk>
 ParseStatus RH850AsmParser::tryParseBracketedReg(OperandVector &Operands) {
   llvm::SmallVector<AsmToken> Lexed{};
-  MCAsmLexer &Lexer = getLexer();
+  AsmLexer &Lexer = getLexer();
   auto StartLoc = Lexer.getLoc();
   auto clean = [&Lexed, &Lexer]() {
     for (auto &Token : llvm::reverse(Lexed))
@@ -743,7 +743,7 @@ bool RH850AsmParser::parseInstruction(ParseInstructionInfo &Info,
   // First operand is token for instruction
   Operands.push_back(RH850Operand::createToken(Name, NameLoc));
 
-  MCAsmLexer &Lexer = getLexer();
+  AsmLexer &Lexer = getLexer();
   // If there are no more operands, then finish
   if (Lexer.is(AsmToken::EndOfStatement)) {
     getParser().Lex(); // Consume the EndOfStatement.

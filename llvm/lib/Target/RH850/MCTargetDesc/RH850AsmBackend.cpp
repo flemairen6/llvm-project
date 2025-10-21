@@ -10,8 +10,9 @@
 #include "llvm/MC/MCAsmBackend.h"
 #include "llvm/MC/MCELFObjectWriter.h"
 #include "llvm/MC/MCFixup.h"
-#include "llvm/MC/MCFixupKindInfo.h"
+#include "llvm/MC/MCSection.h"
 #include "llvm/MC/TargetRegistry.h"
+#include <cstdint>
 #include <memory>
 
 using namespace llvm;
@@ -27,10 +28,9 @@ public:
     return createRH850ELFObjectWriter();
   }
 
-  void applyFixup(const MCAssembler &Asm, const MCFixup &Fixup,
-                  const MCValue &Target, MutableArrayRef<char> Data,
-                  uint64_t Value, bool IsResolved,
-                  const MCSubtargetInfo *STI) const override {
+  void applyFixup(const MCFragment &Asm, const MCFixup &Fixup,
+                  const MCValue &Target, uint8_t* Data,
+                  uint64_t Value, bool IsResolved) override {
     if (!Value)
       return;
     MCFixupKind Kind = Fixup.getKind();
@@ -40,7 +40,7 @@ public:
     Value <<= Info.TargetOffset;
     unsigned Offset = Fixup.getOffset();
     unsigned NumBytes = alignTo(Info.TargetSize + Info.TargetOffset, 8) / 8;
-    assert(Offset + NumBytes <= Data.size() && "Invalid fixup offset!");
+    assert(Offset + NumBytes <= Asm.getSize() && "Invalid fixup offset!");
     // Emit the fixup
     for (unsigned i = 0; i != NumBytes; ++i)
       Data[Offset + i] |= static_cast<uint8_t>((Value >> (i * 8)) & 0xff);

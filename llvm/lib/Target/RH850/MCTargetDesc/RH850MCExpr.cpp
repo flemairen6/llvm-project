@@ -24,7 +24,13 @@ const RH850MCExpr *RH850MCExpr::create(const MCExpr *Expr, Specifier S,
 }
 
 void RH850MCExpr::printImpl(raw_ostream &OS, const MCAsmInfo *MAI) const {
-  Expr->print(OS, MAI);
+  switch (specifier) {
+  default:
+    llvm_unreachable("Unknown RH850MCExpr kind.");
+  case VK_CALL:
+    OS << "call(";
+    break;
+  }
 }
 
 bool RH850MCExpr::evaluateAsRelocatableImpl(MCValue &Res,
